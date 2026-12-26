@@ -1,0 +1,20 @@
+# Changelog
+
+## v0.1.0 — not released yet
+
+The first Filmback for the EOS R: load a film, shoot raw at full speed, develop whole rolls in the camera, at full size.
+
+**It has never run in a real EOS R.** It has only run in the virtual one. Please take the first-run list before you trust it with photos that matter.
+
+### Added
+- **Rolls** of 12, 24, 36 or 72 frames, or without an end. Which photo is on which roll is worked out from the card, so nothing runs while you shoot.
+- **The film shelf** with your own last photo on the film you look at, or on all of them side by side.
+- **Twenty films and a plain one,** the 5D's, matched to the EOS R's sensor.
+- **The contact sheet:** leave frames out, make them lighter or darker, print one now, put the roll on another film.
+- **The darkroom.** Full-size prints of 6720 x 4480 from RAW and C-RAW, or 1620 x 1080 for the phone. A photo comes first at any time; developing goes on afterwards.
+- **A full roll develops by itself** when the camera has been put down, after a countdown that any button stops.
+- **The frame counter** in the corner of Canon's picture, for two seconds after a photo.
+- **The prints:** every roll, what is printed and what waits; print it again on another film; make room on the card.
+- **Buttons, dials and touch,** each enough for everything.
+- **Film Lab:** a web page that develops EOS R raws with the camera's own engine, makes films, and has the camera itself in it to try.
+- **A card script** for Mac and Linux that finds out the firmware, turns the start-up switch on and off, prepares cards and reads the report.

@@ -164,7 +164,7 @@ for (const n of ["pointerup", "pointercancel"]) print.addEventListener(n, () => 
  * A photo: { name, file, raw, seed, ev: thirds of a stop, out: left out,
  * thumb: a small plain one, date, turned, cell }. The samples are photos too. */
 
-const SAMPLES = [["cat", "Cat"], ["flowers", "Flowers"], ["owl", "Owl"], ["coffee", "Coffee"], ["pad", "Launch pad at night"], ["station", "Space station"]];
+const SAMPLES = [["cat", "Cat"], ["hall", "Concert hall"], ["flowers", "Flowers"], ["bridge", "Bridge at night"], ["coffee", "Coffee"], ["owl", "Owl"]];
 const today = (() => { const d = new Date(), t = (v) => String(v).padStart(2, "0"); return `${d.getFullYear()}:${t(d.getMonth() + 1)}:${t(d.getDate())} 12:00:00`; })();
 const samples = SAMPLES.map(([f, name], i) => ({ name, sample: f, seed: i + 7, ev: 0, out: false, date: today, turned: 0 }));
 let photos = samples;

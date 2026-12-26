@@ -1,5 +1,8 @@
 # Working on Filmback for the EOS R
 
+Read `docs/development.md` first: what is where, how to build, how to test. Then
+`docs/design.md`: why the pages are as they are, so that nobody argues it again.
+
 **The goal:** the EOS R as a film camera. Shoot raw at full speed, develop whole
 rolls in the camera, at full size. Speed and dependability come before everything
 else. It has to be simple to use without a manual, and it has to look as good as
@@ -26,3 +29,68 @@ anything about the R's insides.
   a CR3 names the camera's owner.
 - **Never commit people's photos** unless they are free to use and a README beside
   them says why.
+- **Never offer code of this repository to Magic Lantern for the EOS R.** Its author
+  doesn't take larger pieces that an AI has written. Nor send anybody there for help
+  with Filmback.
+
+## How it should stay
+
+- Nothing runs while photos are taken. Closed, Filmback has no task, no memory and no
+  file open: a note when a button is pressed, one look a second.
+- **The shutter always wins,** from any page and in the middle of any step. Everything of
+  Canon's is back within a tenth of a second. `tests/opening.py` tries it at hundreds of moments.
+- It takes nothing from Canon's small memory (`malloc`) while the camera runs: less than 470 KB
+  left there gives Err 70. The 16 MB for developing are borrowed from Canon's photo memory, and
+  only once every photo is saved.
+- Developing runs at 0x14. 0x12 and less urgent froze M-Film's camera or took three times as long.
+- Trash opens and closes. SET does what the one filled button says. Everything works with a
+  finger, and everything without one.
+- *On film it waits. With a white paper border it is printed.* On every page.
+- One color, the film's. Black, warm white, letters of 32 units and more. No sound, no fades.
+- What is made ahead of time never takes the room of what is on the page: `want_soon()`.
+  `tests/walk.py`.
+- A new film in the middle of a roll begins a new roll, unlike on the 5D.
+- A full roll develops by itself after a countdown of 20 seconds. Any button stops it.
+- Assembly has a C version beside it that gives the same bits. Prints from the camera, from
+  `fbdev` and from the Film Lab are the same, dot for dot.
+- The films are the 5D's, the same files. Their real names, and cartridges that are honest replicas of
+  the real ones as a bow to them; the letters are our own (Barlow), never a copy of a logo or a
+  scan. The built-in Tri-X 400 is Adam's own recipe. Don't match it anew without asking.
+- A film's file name has eight letters at most before the dot.
+- A setting takes its byte from `spare`, so that old state files still fit.
+- Grain is random, comes last, and every photo has its own. Hot pixels and color noise go before the
+  film. Glow is light, added before the film. The date is light on the film.
+- The Film Lab (`web/`) runs the camera's own engine and its own app. No packages, no build tools but
+  clang, no uploads. It opens with *Develop photos*; the cat is the first sample.
+- The recipes are CC BY-SA 4.0 (`films/LICENSE.md`), the rest is GPL.
+- Text on the pages, in the docs and in comments is short and plain, and says what it means for the
+  person holding the camera.
+- The icon is the back of an EOS R in front of the evening on its screen, the 5D's sister. Change
+  `icon.svg`, then `rsvg-convert -w 512 -h 512 icon.svg -o icon.png`. No name or logo of Canon's.
+
+## Before a push
+
+`make -j4 test ML=...`, about fifteen minutes; CI doesn't run on a push. After a change to a page or a
+film, `make screens`, and look at the pictures. After a change to the Film Lab, look at it on a desk and on
+a phone.
+
+When a real EOS R does something that the virtual one doesn't, teach the virtual one first, then fix
+Filmback. Write it down in `docs/eos-r.md`, with who saw it.
+
+## Releases
+
+A commit on `main` that changes `VERSION` and gives the version's section in `CHANGELOG.md` a date. CI builds
+Magic Lantern from the commit in `ml/CORE`, tests, builds the zip, and makes the tag and the release. **The
+first one waits for Adam's word,** after it has run in his EOS R. 0.x are marked as test versions.
+
+In the changelog, keep each paragraph and each bullet on one line. GitHub shows every line break in the notes
+of a release.
+
+## Adam's to decide
+
+- Whether a new film in the middle of a roll should begin a new roll (now) or change the whole roll, as on
+  the 5D.
+- Whether a roll that is developed at 14 of 36 goes on (now) or ends.
+- Whether full rolls develop by themselves from the start (now), once it is known if his camera stays awake.
+- When the Film Lab goes online, and when the first release goes out.
+- The rest is in `ROADMAP.md`.

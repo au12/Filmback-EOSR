@@ -1,0 +1,45 @@
+FILMBACK FOR THE CANON EOS R
+
+A test version: it has never run in a real EOS R, only in a virtual one. It never
+writes to Canon's firmware or settings.
+
+UPDATING? Only do step 3. The camera's switch is on already.
+
+The full instructions, with what to do when something goes wrong:
+
+    https://github.com/au12/Filmback-EOSR/blob/main/docs/install.md
+
+In short:
+
+1. You need an EOS R with firmware 1.8.0, build 7.3.9. There are two builds that
+   call themselves 1.8.0. A card of 32 GB or less, formatted in the camera, finds
+   out which one you have:
+
+       sh prepare-card.sh check /Volumes/EOS_DIGITAL
+       card into the camera, switch on, PLAY, SET, wait, switch off
+       sh prepare-card.sh read /Volumes/EOS_DIGITAL
+
+2. Turn on the camera's start-up switch, once per camera, with the same card.
+   If Magic Lantern already starts on yours, it is on.
+
+       sh prepare-card.sh on /Volumes/EOS_DIGITAL
+       card into the camera, switch on, PLAY, SET, wait, switch off
+
+3. Format the card in the camera, and put Filmback on it.
+
+       sh prepare-card.sh /Volumes/EOS_DIGITAL
+
+4. Card in, switch on, and leave the camera alone for two minutes the first time.
+   Then the trash button opens Filmback.
+
+Please go through docs/first-run.md before you trust it with photos that matter:
+
+    https://github.com/au12/Filmback-EOSR/blob/main/docs/first-run.md
+
+Taking the card out always gives you the plain EOS R back.
+
+Formatting the card in the camera removes Filmback from it.
+
+In here: Filmback, and Magic Lantern for the EOS R by riz and the Magic Lantern
+team, unchanged. SOURCES.txt says where the source of both is. Magic Lantern's
+people have nothing to do with Filmback. Please don't ask them for help with it.

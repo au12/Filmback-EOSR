@@ -180,7 +180,8 @@ typedef struct {
     void (*start)(void *ctx, fb_job *j);
     void (*finish)(void *ctx, fb_job *j);
     /* Called every few thousandths of a second. It may take its time, for
-     * as long as somebody takes a photo. Return non-zero to stop. */
+     * as long as somebody takes a photo. done of total rows are printed; 0 of 0:
+     * it only looks at the light so far. Return non-zero to stop. */
     int  (*tick)(void *ctx, int done, int total);
 } fb_io;
 

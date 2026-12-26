@@ -448,8 +448,8 @@ void d_red_rows(int x, int y, int w, int h, int line, int soft, int much, int fr
         if (in <= -blur) continue;
         part = in >= blur ? 256 : (uint32_t)((in + blur) * 128 / blur);        /* how much of it is red already */
         if (part < 256) part = part * part * (768 - 2 * part) >> 16;
-        /* what is left of the light: a tenth near the line, two thirds at the lower end */
-        light = (uint32_t)(256 - (26 + (high > at && at >= 0 && in > 0 ? 148 * in / MAX(high - at, 1) : line < 0 ? 60 : 0)) * much / 256);
+        /* what is taken from the light: a tenth at the top, two thirds at the lower end. Not from the line on: it moves, and only the rows around it are drawn again */
+        light = (uint32_t)(256 - (26 + (line < 0 ? 60 : 148 * (i - top) / MAX(high, 1))) * much / 256);
         for (k = x0; k < x1; k++) {
             const uint32_t v = o[k], g = ((v >> 16 & 255) * 77 + (v >> 8 & 255) * 150 + (v & 255) * 29) >> 8, s = g * light >> 8;
             const uint32_t red = 0x1C + (s * (0xAF - 0x14) >> 8), rest = 5 + (s * 0x19 >> 8);

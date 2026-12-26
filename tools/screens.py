@@ -10,10 +10,11 @@ is on the display, dot for dot. The raws are made from the photos in docs/photos
 GPL-2.0-or-later. Part of Filmback.
 """
 import os
+import shutil
 import subprocess
 import sys
 
-from PIL import Image
+from PIL import Image, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
@@ -25,20 +26,26 @@ PHOTOS = os.path.join(ROOT, "docs", "photos")
 SHOTS = os.path.join(ROOT, "docs", "screenshots")
 SAMPLES = os.path.join(ROOT, "docs", "films")
 RAWS = os.path.join(rig.BUILD, "screens")
-NAMES = sorted(x[:-4] for x in os.listdir(PHOTOS) if x.endswith(".jpg"))
+
+# A roll, as people take one: some things once, some a few times. The photo, how much of it, where that
+# is, and by how much it is off in light.
+ROLL = [("dunes", 1, .5, .5), ("dunes", .62, .9, .55), ("flowers", 1, .5, .5), ("flowers", .55, .2, .7), ("owl", 1, .5, .5), ("owl", .7, .45, .3), ("coffee", 1, .5, .5), ("bridge", 1, .5, .5),
+        ("bridge", .6, .3, .2, -.7), ("rocket", 1, .5, .5), ("cat", 1, .5, .5), ("valley", .6, .35, .3), ("valley", 1, .5, .5), ("hall", 1, .5, .4), ("cat", .8, .5, .4), ("hall", .55, .25, .3),
+        ("hall", .5, .75, .5), ("flowers", .4, .7, .3), ("pad", 1, .5, .5), ("fireworks", 1, .5, .5), ("fireworks", .65, .4, 0), ("station", 1, .5, .5), ("aurora", 1, .5, .5), ("station", .6, .2, .6)]
+NIGHT = [("bridge", 1, .5, .5), ("bridge", .6, .3, .2), ("fireworks", 1, .5, .5), ("pad", 1, .5, .5), ("aurora", 1, .5, .5), ("fireworks", .7, .4, .1), ("station", 1, .5, .5)]
 
 
-def raw(name):
+def raw(name, part=1.0, x=.5, y=.5, off=0.0):
     """That photo as a raw of the EOS R, small: the screens are made from the small copy in it."""
-    path, src, mkcr3 = os.path.join(RAWS, name + ".CR3"), os.path.join(PHOTOS, name + ".jpg"), os.path.join(rig.BUILD, "mkcr3")
+    path, src, mkcr3 = os.path.join(RAWS, f"{name}-{part}-{x}-{y}-{off}.CR3"), os.path.join(PHOTOS, name + ".jpg"), os.path.join(rig.BUILD, "mkcr3")
     if not os.path.exists(path) or os.path.getmtime(path) < max(os.path.getmtime(src), os.path.getmtime(mkcr3)):
         os.makedirs(RAWS, exist_ok=True)
         im = Image.open(src).convert("RGB")
-        turned = im.height > im.width
-        if turned:
-            im = im.rotate(90, expand=True)
-        im.save(path + ".ppm")
-        subprocess.run([mkcr3, path + ".ppm", path, "--size", "2100", "1400", "--seed", str(NAMES.index(name) + 1), "--iso", "200", *(["--turned", "6"] if turned else [])], check=True, stdout=subprocess.DEVNULL)
+        w, h = int(im.width * part), int(im.height * part)
+        left, top = int((im.width - w) * x), int((im.height - h) * y)
+        # as soft as a lens draws it: such fine lines as in a finished picture would shimmer
+        im.crop((left, top, left + w, top + h)).resize((2100, 1400), Image.LANCZOS).filter(ImageFilter.GaussianBlur(1.3)).save(path + ".ppm")
+        subprocess.run([mkcr3, path + ".ppm", path, "--size", "2100", "1400", "--seed", str(1 + len(os.listdir(RAWS))), "--iso", "200", *(["--ev", str(-off)] if off else [])], check=True, stdout=subprocess.DEVNULL)
         os.remove(path + ".ppm")
     return path
 
@@ -65,47 +72,121 @@ class Camera(rig.R):
         os.remove(out + ".ppm")
         print("  " + name, flush=True)
 
-    def take(self, n):
-        for _ in range(n):
-            self(f"shoot {raw(NAMES[self.at % len(NAMES)])}", "run 700")
+    def take(self, photos):
+        for x in photos:
+            self(f"shoot {raw(*x)}", "run 700")
             self.at += 1
-        self("run 3000")
 
-    def scene(self, name):
-        """What is in front of the camera."""
+    def scene(self, *what):
+        """What is in front of the camera: Canon's own picture, while Filmback is closed."""
         path = os.path.join(RAWS, "scene.ppm")
-        im = Image.open(os.path.join(PHOTOS, name + ".jpg")).convert("RGB")
+        im = Image.open(os.path.join(PHOTOS, what[0] + ".jpg")).convert("RGB")
         im.resize((720, 480), Image.LANCZOS).save(path)
         self("scene " + path)
+
+    def develop(self):
+        to(self, 1)
+        self("press set", "run 400")
+        if self.page == "sheet":
+            self("press set")
+
+
+def load(r, film, shorter=0):
+    """From Home: so many films further along the shelf."""
+    to(r, 2)
+    r.press("set")
+    r.press(*["next" if film > 0 else "prev"] * abs(film), *["down" if shorter > 0 else "up"] * abs(shorter), "set")
+    r.close()
 
 
 def rolls(only):
     """A card and its rolls, from the first start on."""
     t, r = Fine(), Camera(only)
-    r.scene(NAMES[0])
+    r.scene("dunes")
     r("press trash", "run 420")
     r.shot("start")
     r.until("quiet", 20000)
-    r.shot("shelf")
-    r.press("next", "next")
-    r.shot("shelf-2")
-    r.press("prev", "prev", "prev", "down", "down")        # Portra 400, 12 frames
+    r.shot("shelf-first")
     r.press("set")
     settings(r, {1: 1})                 # phone size: this isn't about the prints
     r.close()
-    r.take(12)
+    r.take(ROLL[:13])
+    r.scene("hall")
+    r.take(ROLL[13:14])
+    r.until("var notice_up 1", 20000)
+    r("run 300")
+    r.shot("count")
+    r("run 4000")
     r.open()
+    r.shot("home")
+    r.press("play")
+    r.shot("photo")
+    r.press("menu")
+    to(r, 2)
+    r.press("set")
+    r.press("next", "next")
+    r.shot("shelf")
+    r.press("info")
+    r.shot("shelf-all")
+    r.press("info")
+    for _ in range(12):
+        r.press("next")
+    r.shot("shelf-bw")
+    r.press("menu")
     to(r, 1)
-    r("press set", "run 400")
+    r.press("set")
     if r.page == "sheet":
-        r("press set")
-    r.until("file B:/DCIM/ROLL0001/IMG_0006.JPG", 90000)
-    r("run 900")
-    r.shot("darkroom")
+        tap(r, FRAME[2], OUT, FRAME[5], MORE, MORE)
+        r.shot("sheet")
+        r.press("menu")
+    r.close()
+    r.take(ROLL[14:24] + ROLL[:11])
+    r.scene("cat")
+    r.take(ROLL[11:12])
+    r.until("var notice_up 3", 90000)
+    r("run 3300")
+    r.shot("full")
+    r.until("page darkroom", 40000)
     done(t, r, "the first roll")
     r.until("quiet", 20000)
     r.shot("developed")
     r.press("menu")
+    # two short rolls, one of them not developed yet, and then another film, at night
+    load(r, 13, 2)
+    r.take([ROLL[i] for i in (6, 12, 13, 14, 4, 5, 11, 7, 0, 1, 23, 22)])
+    r("run 8000")
+    r.open()
+    if r.page != "darkroom":
+        r.develop()
+    done(t, r, "the second roll")
+    r.until("quiet", 20000)
+    r.press("menu")
+    load(r, -5)
+    r.take([ROLL[i] for i in (2, 10, 3, 17, 4, 0, 6)])
+    r("run 8000")
+    r.open()
+    load(r, -1, -2)
+    r.take(NIGHT)
+    r("run 4000")
+    r.open()
+    r.shot("home-night")
+    to(r, 3)
+    r.press("set")
+    r.shot("prints")
+    r.press("next", "set")
+    r.shot("roll")
+    r.press("menu", "menu")
+    to(r, 4)
+    r.press("set", "set")               # full size from here on
+    r.shot("settings")
+    to(r, 11, "next", "prev")
+    r.press("set")
+    r.shot("help")
+    r.press("menu", "menu")
+    r.develop()
+    while r.lab["frame"] < 2 or r.lab["rows"] == 0 or r.lab["row"] * 100 < r.lab["rows"] * 58:
+        r("run 50")
+    r.shot("darkroom")
     r.end()
 
 
@@ -133,7 +214,15 @@ def samples():
     s.save(os.path.join(SAMPLES, "sheet.jpg"), quality=88)
 
 
-PARTS = [rolls]
+def for_the_lab(only):
+    """The same roll as files, named as the camera does it. web/ui.cjs takes the Film Lab's pictures with them."""
+    to_ = os.path.join(RAWS, "roll")
+    os.makedirs(to_, exist_ok=True)
+    for i, x in enumerate(ROLL):
+        shutil.copyfile(raw(*x), os.path.join(to_, f"IMG_{i + 1:04d}.CR3"))
+
+
+PARTS = [rolls, for_the_lab]
 
 if __name__ == "__main__":
     os.makedirs(SHOTS, exist_ok=True)

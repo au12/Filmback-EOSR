@@ -4,7 +4,10 @@
 #     make camera     the module for the camera, build/filmback.mo
 #     make card       what goes into the folder FILMBACK on the card
 #     make vr         the virtual EOS R, and that module linked for it
+#     make site       the Film Lab, build/site
+#     make zip        what gets published
 #     make test       everything that can be tested without a camera
+#     make screens    the pictures of the screens in docs/; make samples: those of the films
 #
 # Needs gcc, arm-none-eabi-gcc, arm-linux-gnueabihf-gcc, qemu-arm and python3; the
 # tests also need numpy and pillow. The module needs the source of Magic Lantern for the
@@ -121,8 +124,52 @@ $(B)/vr/vr: vr/main.c vr/os.c vr/canon.c vr/card.c vr/cpu.c $(VRH) $(B)/vr/ml
 	gcc -O3 -g -std=gnu11 -Wall -Wextra -DSYM='"$(abspath $(SYM))"' -o $@ $(filter %.c,$^) -lm
 vr: $(B)/vr/vr $(B)/vr/filmback.nm
 
-test: $(B)/fbdev $(B)/fbdev-san $(B)/fbdev-arm $(B)/armtest
+# ---- the Film Lab: Filmback and its engine in a web page
+site: card host
+	sh web/build.sh $(B)/site
+
+# ---- what gets published: Filmback, and the Magic Lantern it runs on, as its author's makefile packs it
+NAME    := Filmback-EOSR-$(shell cat VERSION)
+CORE    ?= $(ML)/platform/R.180/build/magiclantern.zip
+zip: card camera
+	rm -rf $(B)/$(NAME) $(B)/$(NAME).zip && mkdir -p $(B)/$(NAME)/card
+	cd $(B)/$(NAME)/card && unzip -q $(abspath $(CORE)) autoexec.bin 'ML/*'
+	mkdir -p $(B)/$(NAME)/card/ML/SETTINGS && cp $(B)/filmback.mo $(B)/$(NAME)/card/ML/modules/
+	: > $(B)/$(NAME)/card/ML/SETTINGS/filmback.en
+	cp -r $(B)/card/FILMBACK $(B)/$(NAME)/card/
+	cp install/READ-ME-FIRST.txt install/prepare-card.sh LICENSE $(B)/$(NAME)/
+	sed 1d ml/CORE | tr '\n' ' ' | sed 's|^|autoexec.bin and ML/ are Magic Lantern, GPL 2 or later: $(shell head -1 ml/CORE) |' > $(B)/$(NAME)/SOURCES.txt
+	printf "\nFILMBACK/ and ML/modules/filmback.mo are Filmback, GPL 2 or later: https://github.com/au12/Filmback-EOSR\n" >> $(B)/$(NAME)/SOURCES.txt
+	cp docs/OFL.txt $(B)/$(NAME)/LICENSE-letters.txt
+	cp films/LICENSE.md $(B)/$(NAME)/LICENSE-films.md
+	chmod +x $(B)/$(NAME)/prepare-card.sh
+	cd $(B) && find $(NAME) -type f | sort | zip -q -X $(NAME).zip -@
+	@echo "$(B)/$(NAME).zip"
+
+# ---- the tests. Each part stands for itself: make -j4 test
+TESTS   := engine crx walk web card opening rolls trouble
+.PHONY: $(addprefix test-,$(TESTS)) site zip screens samples
+test: $(addprefix test-,$(TESTS))
+test-engine: $(B)/armtest
 	qemu-arm $(B)/armtest 20000
+test-crx: host $(B)/fbdev-san $(B)/fbdev-arm raws
+	$(PY) tests/crx.py
+test-walk: host card raws
+	$(PY) tests/walk.py 100
+test-web: host card raws
+	$(PY) tests/web.py
+test-card:
+	$(PY) tests/card.py
+test-opening test-rolls test-trouble: test-%: vr host card raws
+	$(PY) tests/$*.py
+
+# ---- the pictures in docs/
+screens: vr host card
+	$(PY) tools/screens.py $(ONLY)
+	$(MAKE) site
+	node web/ui.cjs $(B)/site $(B)/screens/roll/*.CR3 --shots docs/screenshots
+samples: host
+	$(PY) tools/screens.py samples
 
 clean:
 	rm -rf $(B)

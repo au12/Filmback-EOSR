@@ -4,7 +4,7 @@
  * GPL-2.0-or-later. Part of Filmback. */
 const W = 1024, H = 682;
 const K = { PREV: 1, NEXT: 2, LEFT: 3, RIGHT: 4, UP: 5, DOWN: 6, SET: 7, BACK: 8, INFO: 9, PLAY: 10, ZOOM: 11 }, DOWN = 32, UP = 34;
-const SCENES = ["flowers", "station", "owl", "pad", "aurora", "coffee"];
+const SCENES = ["dunes", "hall", "flowers", "bridge", "owl", "valley", "coffee", "fireworks"];
 
 /* box: the camera's element. more: { films(): [{ name, text }], save(prints), say(text) } */
 export function camera(box, more) {

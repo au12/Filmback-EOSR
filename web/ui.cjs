@@ -26,12 +26,14 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "fbui-"));
   const saved = async (p, press) => { const [d] = await Promise.all([p.waitForEvent("download", { timeout: 120000 }), press()]); const to = path.join(tmp, d.suggestedFilename()); await d.saveAs(to); return to; };
 
   if (shots) {
+    const pic = async (p, name, quality = 88) => { await p.evaluate(() => { document.activeElement.blur(); scrollTo(0, 0); }); await p.screenshot({ path: `${shots}/${name}.jpg`, quality, type: "jpeg" }); };
     let p = await open(1440, 1000); await p.setInputFiles("#pick", files); await ready(p); await film(p, "Tri-X"); await film(p, "Portra 400");
-    const cells = p.locator(".cell"); await cells.nth(3).click(); await settle(p); for (let i = 0; i < 3; i++) await p.click("#lighter");
-    await cells.nth(6).click(); await settle(p); await p.click("#skip"); await cells.nth(1).click(); await p.click("#settings .d1"); await settle(p, 1500);
-    await p.evaluate(() => scrollTo(0, 0)); await p.evaluate(() => { document.activeElement.blur(); }); await p.screenshot({ path: shots + "/lab-desktop.jpg", quality: 88, type: "jpeg" });
-    p = await open(1440, 1000); await film(p, "CineStill"); await p.click("#mode-make"); await p.locator("#tabs button").nth(3).click(); await p.locator(".cell").nth(4).click(); await settle(p, 1800); await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: shots + "/lab-make.jpg", quality: 88, type: "jpeg" });
-    p = await open(390, 844, { deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await film(p, "Gold"); await settle(p, 1500); await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: shots + "/lab-phone.jpg", quality: 85, type: "jpeg" });
+    const cells = p.locator(".cell"); await cells.nth(4).click(); await settle(p); await p.click("#lighter");
+    await cells.nth(1).click(); await settle(p); await p.click("#skip"); await cells.nth(4).click(); await settle(p, 6000); await pic(p, "lab-desktop");
+    p = await open(1440, 1000); await film(p, "CineStill"); await p.click("#mode-make"); await p.locator("#tabs button").nth(3).click(); await p.locator(".cell").nth(3).click(); await settle(p, 2500); await pic(p, "lab-make");
+    p = await open(1440, 1000); await p.click("#mode-try"); await p.waitForSelector("#cam.open"); await settle(p, 2500); await p.keyboard.press("Enter"); await settle(p, 1500); await p.keyboard.press("Backspace"); await settle(p);
+    for (let i = 0; i < 9; i++) { await p.keyboard.press(" "); await settle(p, 900); } await settle(p, 2500); await p.keyboard.press("Backspace"); await settle(p, 4000); await pic(p, "lab-camera");
+    p = await open(390, 844, { deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await p.click("#mode-try"); await p.waitForSelector("#cam.open"); await settle(p, 2500); await pic(p, "lab-phone", 85);
     await browser.close(); server.close(); return;
   }
 

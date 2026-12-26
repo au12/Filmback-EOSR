@@ -82,7 +82,7 @@ else:
         with zipfile.ZipFile(os.path.join(BUILD, "camera.zip")) as z:
             names = sorted(z.namelist())
             check(z.testzip() is None and len(names) == 3, "three prints from the camera on the page", names)
-            for name, photo in zip(names, ("flowers", "station", "owl")):
+            for name, photo in zip(names, ("dunes", "hall", "flowers")):
                 key = 1000000 + int(re.search(r"(\d{4})\.JPG$", name).group(1))
                 subprocess.run([FBDEV, os.path.join(BUILD, "own.flm"), f"{site}/photos/raw/{photo}.CR3", out, "--seed", str(key)], check=True, capture_output=True)
                 check(scan(z.read(name)) == scan(open(out, "rb").read()), f"{name}, {photo}: as the camera makes it, dot for dot")
