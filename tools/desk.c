@@ -121,7 +121,7 @@ int main(int argc, char **argv)
     d_page(px, w, w, w == PAGE_W ? PAGE_H : 480);
     raw = malloc(POOL + 64); pool_ = (char *)(((uintptr_t)raw + 63) & ~(uintptr_t)63);
     f_list(CARD "DCIM/100EOS_R", find_newest, NULL);
-    app_start();
+    app_start(); rolls_start();
     for (i = 4; i < argc; i++) {
         const char *s = argv[i]; int x, y, x2, y2, y_, m, d;
         for (k = 1; k < COUNT(word) && strcmp(s, word[k]); k++) { }

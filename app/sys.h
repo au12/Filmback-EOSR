@@ -13,9 +13,9 @@
 
 #define CARD "B:/"                      /* the R has one card, and Magic Lantern calls it B */
 
-/* ---- time, and the other task */
+/* ---- time, and the others */
 uint32_t now(void);                     /* milliseconds                   */
-void     rest(int ms);                  /* others go first                */
+void     rest(int ms);                  /* the maker's: the page may be drawn now, and then others have the processor */
 unsigned lock(void);                    /* nobody else runs until ...     */
 void     unlock(unsigned was);
 void     ring(void);                    /* there is something for the maker to do */

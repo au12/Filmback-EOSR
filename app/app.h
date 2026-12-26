@@ -17,8 +17,10 @@
  *     pages/      one file for each page, and start.c, the picture before the first one
  *     report.c    the log, and the report for finding faults
  *
- * Two tasks. One draws and answers buttons and never waits for the card. The other,
- * the maker, does everything slow, below it. Neither is there while Filmback is closed.
+ * There are two sides to it. The page draws and answers buttons, and never waits for the
+ * card. The maker does everything slow, and lets the page go first whenever it rests. They
+ * never run at the same time, so what one of them does the other one finds done. Neither is
+ * there while Filmback is closed.
  *
  * GPL-2.0-or-later. Part of Filmback.
  */
@@ -140,7 +142,7 @@ void  rolls_look(uint32_t *list, uint32_t *room);   /* reads the card's folders.
 uint32_t photo_mark(uint32_t key);      /* tells it from another raw of the same name; from its size and time */
 uint32_t photo_newest(void);            /* the last one taken, as the camera counts */
 int   photo_after(uint32_t key);        /* index of the first one after   */
-void  rolls_start(void);                /* after switching on: photos since the last look, by the camera's own numbers */
+void  rolls_start(void);                /* once, when the camera knows its last photo's number: photos since the last look */
 int   frame_now(int *of);               /* which frame of the roll the last photo is. 0: no film */
 void  newest_look(void);                /* is the last photo a raw? Sets jpeg_only. Needs no list */
 int   roll_photos(const roll *r, int *first);       /* how many there are, and where in photo[] */
@@ -253,7 +255,7 @@ void  proofs_save(void);
 int   film_tables(int film, fb_tables **t);         /* FB_OK, or why not. Only for the maker */
 extern uint8_t *work_mem; extern uint32_t work_len;     /* the engine's   */
 extern uint8_t *room_mem;               /* FB_SHOW_ROOM bytes, for anything short */
-int   maker_tick(void);                 /* between two pieces of work: lets others go. 1: stop */
+int   maker_tick(void);                 /* between two pieces of work, every few milliseconds: lets others go. 1: stop */
 
 /* ---- lab.c */
 typedef struct {

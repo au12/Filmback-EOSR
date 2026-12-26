@@ -71,7 +71,7 @@ static int each_file(void *ctx, const f_entry *f)
         l->mark[l->n] = (uint16_t)(f->size ^ f->size >> 16 ^ f->stamp ^ f->stamp >> 16);
         l->list[l->n++] = key | (uint32_t)p << 24;
     } else if (!compare(s + 8, ".JPG") && key > l->since && l->jpegs < JPEGS) l->jpeg[l->jpegs++] = key;
-    return !stopping;
+    return !maker_tick();
 }
 
 static void in_order(uint32_t *a, uint16_t *b, int n)

@@ -134,7 +134,7 @@ int films_look(char *room)
     }
     for (i = 0; i < l.n; ) {                    /* read the ones that are new */
         film_card *c = &l.f[i]; const int old = film_find(c->file); int rc = FB_OK; char path[56]; uint32_t check;
-        if (stopping) return 0;
+        if (maker_tick()) return 0;
         if (old >= 0 && film[old].size == c->size && film[old].stamp == c->stamp && is[0] == pack_is[0] && is[1] == pack_is[1]) { *c = film[old]; i++; continue; }
         put(path, sizeof path, FOLDER "/%s", c->file);
         n = file_read(path, text, 6144);

@@ -1,10 +1,11 @@
 /*
  * maker.c - makes what the pages show, and does all else that takes a while.
  *
- * It runs below the task that draws, one thing after the other, always the one that is
- * needed most: first what the page on the screen has asked for, in that order, and when
- * nothing is left to do, the small photos for the contact sheets. Everything it does can
- * stop within a few hundredths of a second, because the shutter comes first.
+ * One thing after the other, always the one that is needed most: first what the page on the
+ * screen has asked for, in that order, and when nothing is left to do, the small photos for
+ * the contact sheets. Everything it does can stop within a few hundredths of a second,
+ * because the shutter comes first. In between it lets the page be drawn, and the rest of the
+ * camera do its work; see rest() in sys.h.
  *
  * GPL-2.0-or-later. Part of Filmback.
  */
@@ -105,7 +106,7 @@ void looks_change(void) { cache_drop(A_PICTURE); news++; }
 int maker_tick(void)
 {
     static uint32_t rested;
-    if (now() - rested >= 100) { rest(2); rested = now(); }     /* those below us want to live, too */
+    if (now() - rested >= 40) { rest(2); rested = now(); }
     return stopping;
 }
 

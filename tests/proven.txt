@@ -1,0 +1,114 @@
+# Everything that Filmback calls, reads or writes outside of itself has been called, read or
+# written on a real EOS R with firmware 1.8.0 before, by somebody else's program. The virtual
+# EOS R in vr/ knows only what is on this list, and stops at anything else.
+#
+# Who:
+#   core    Magic Lantern itself (riz's v5.130), at every start or while it draws its menu
+#   doom    its Doom module, which its author plays on his EOS R
+#   mfilm   M-Film for the EOS R (0.3.0-eosr.40), on its author's EOS R
+#   lua     its Lua module, tried out on an EOS R by its author
+#   rec     its tests of raw video (crxtest, rectest), on its author's EOS R
+#   nobody  nobody that we know of. Used only while a setting that is off is switched on
+#
+# name                          who    what about it
+
+# ---- time and tasks
+msleep                          doom   at least 2 ms, as M-Film does
+get_ms_clock                    doom
+task_create                     mfilm  stack 0x4000, as its own; as urgent as its own: 0x1a, 0x14 for developing; 0x1c is less urgent
+create_named_semaphore          doom
+take_semaphore                  doom   always with an end
+give_semaphore                  doom
+ml_shutdown_requested           mfilm  read
+
+# ---- the display
+rgb_vram_info                   doom   the layer: 960 x 540, 720 x 480 of it can be seen
+r_menu_draw_begin               doom
+r_menu_draw_end                 doom
+r_refresh_hold                  doom   written
+menu_redraw_blocked             doom   written
+rgba_buffer_clear               doom
+ml_refresh_display_needed       doom   written
+winsys_sem                      doom   the core waits 200 ms for it, we too
+XimrExe                         doom   with 0xBCE810, holding winsys_sem, from tasks of 0x1a and less urgent ones: core's menu, doom
+bmp_vram                        mfilm  the 8-bit layer, from the clock's callback, as the core's own numbers
+display_is_on                   doom
+display_idle                    mfilm
+0xBCE820                        nobody read: where Canon's finished picture is. Setting "Sharp pages"
+0x41000000                      nobody written: that picture. Setting "Sharp pages"
+
+# ---- Canon's dialogs and menus
+SetGUIRequestMode               core   0x68 and 0, as for its own menu. M-Film too
+CancelDateTimer                 core   after 0x68, as for its own menu. M-Film too
+gui_menu_shown                  mfilm
+gui_open_menu                   lua
+0x8700                          core   read: Canon's dialog
+0x9ED0                          core   read: which display has the picture
+
+# ---- the camera
+lv                              doom   read
+lv_movie_select                 doom   read
+get_halfshutter_pressed         mfilm
+get_shooting_card               mfilm  read: the last photo's folder and number
+get_free_space_32k              rec
+get_dcim_dir                    mfilm
+get_file_prefix                 lua
+burst_count                     core   read
+battery_level_bars              mfilm  read
+auto_power_off_time             core   read
+image_review_time               mfilm  read
+camera_model                    doom   read
+firmware_version                doom   read
+build_version                   core   read
+LoadCalendarFromRTC             mfilm
+GetFreeMemForMalloc             doom
+
+# ---- memory that Canon keeps for photos
+shoot_malloc_suite_contig       rec    16 MB + 8 KB in one piece
+shoot_free_suite                rec
+GetFirstChunkFromSuite          rec
+GetMemoryAddressOfMemoryChunk   rec
+GetSizeOfMemoryChunk            core
+
+# ---- the card
+FIO_OpenFile                    doom   for reading
+FIO_CreateFile                  doom   only files of Filmback's
+FIO_ReadFile                    doom   to memory past the cache, whole blocks or less than 4 KB
+FIO_WriteFile                   doom   from memory past the cache
+FIO_SeekSkipFile                doom   from the beginning only
+FIO_CloseFile                   doom
+FIO_GetFileSize                 doom
+FIO_RemoveFile                  doom   only files of Filmback's
+FIO_CreateDirectory             doom   in FILMBACK, and rolls in DCIM as M-Film does
+FIO_FindFirstEx                 mfilm
+FIO_FindNextEx                  mfilm
+FIO_FindClose                   mfilm
+is_dir                          mfilm
+alloc_fio_file                  lua
+convert_fio_file_info           lua
+
+# ---- ordinary things that a compiler asks for
+memcpy                          doom
+memmove                         doom
+memset                          doom
+memcmp                          doom
+strlen                          doom
+__aeabi_f2iz                    core
+__aeabi_f2uiz                   core
+__aeabi_fadd                    core
+__aeabi_fcmpeq                  core
+__aeabi_fcmpge                  core
+__aeabi_fcmpgt                  core
+__aeabi_fcmple                  core
+__aeabi_fcmplt                  core
+__aeabi_fdiv                    core
+__aeabi_fmul                    core
+__aeabi_fsub                    core
+__aeabi_i2f                     core
+__aeabi_idiv                    core
+__aeabi_idivmod                 core
+__aeabi_ldivmod                 core
+__aeabi_ui2f                    core
+__aeabi_uidiv                   core
+__aeabi_uidivmod                core
+__aeabi_uldivmod                core
