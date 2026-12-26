@@ -19,6 +19,8 @@ static int has_folder;                  /* there is a FILMBACK on the card. With
 #define STEP 4096
 static uint8_t step_[STEP + 64];        /* for what doesn't lie on a round address */
 
+static int writes_to, later[4];         /* the file that is being written; files that are only read, to be closed when there is time */
+
 void files_begin(void) { entry = alloc_fio_file(); has_folder = is_dir(OUR); }
 
 /* Canon's list of a folder can fail for a moment (M-Film's author saw it), and is_dir() makes one. Then a file that is always there tells. */
@@ -44,7 +46,7 @@ int f_open(const char *path) { return (int)FIO_OpenFile(path, O_RDONLY | O_SYNC)
 int f_create(const char *path)
 {
     if (!allowed(path)) { note("not allowed: %s", path); return 0; }
-    return (int)FIO_CreateFile(path);
+    return writes_to = (int)FIO_CreateFile(path);
 }
 
 int f_read(int f, void *to, uint32_t n)
@@ -78,7 +80,17 @@ int f_write(int f, const void *p, uint32_t n)
 }
 
 int  f_seek(int f, uint32_t at) { return FIO_SeekSkipFile((FILE *)f, at, SEEK_SET) == (int64_t)at; }
-void f_close(int f) { FIO_CloseFile((FILE *)f); }
+
+/* The shutter was touched: what has only been read can wait until Canon has its memory. */
+void f_close(int f)
+{
+    int i;
+    if (f == writes_to) writes_to = 0;
+    else if (stopping && lent_at) for (i = 0; i < COUNT(later); i++) if (!later[i]) { later[i] = f; return; }
+    FIO_CloseFile((FILE *)f);
+}
+void files_end(void) { int i; for (i = 0; i < COUNT(later); i++) if (later[i]) { FIO_CloseFile((FILE *)later[i]); later[i] = 0; } }
+
 int  f_size(const char *path) { uint32_t n = 0; return FIO_GetFileSize(path, &n) ? -1 : (int)n; }
 void f_remove(const char *path) { if (allowed(path)) FIO_RemoveFile(path); else note("not allowed: %s", path); }
 

@@ -104,7 +104,7 @@ static void sharp_page(void)
     for (from = 0; from < PAGE_H; from += BAND) {
         int same;
         if (!display_is_on() || get_halfshutter_pressed() || take_semaphore(winsys_sem, 200)) return;
-        same = sharp_where() == a;
+        same = !d_enough && sharp_where() == a;
         if (same) for (i = from; i < from + BAND && i < PAGE_H; i++) {
             const uint32_t *p = drawn_on + i * PAGE_W; uint8_t *o = row;
             for (k = 0; k < PAGE_W; k += 2, p += 2, o += 6) {
@@ -196,12 +196,13 @@ void screen_round(void)
     sharp_page();
 }
 
-/* The layer is see-through again, and Magic Lantern may draw. */
+/* The layer is see-through again, and Magic Lantern may draw. The maker may still be at work, but
+ * it is more urgent than fb_ui: when this runs it waits for something, and looks at d_enough next. */
 void screen_end(void)
 {
     rgba_buffer_clear();
     screen_push();
-    drawn_on = NULL; sharp_at = 0;
+    sharp_at = 0;
     r_refresh_hold = 0;
     menu_redraw_blocked = 0;
     r_menu_draw_end();

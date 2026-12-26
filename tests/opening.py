@@ -222,12 +222,18 @@ def test_our_task_hangs(t):
     for who in ("stuck_ui", "stuck_maker"):
         r = t.R(shot=2)
         r.open()
-        r(f"knob {who} 1", "press next", "run 5000")
-        was = r.state.reached
-        r("run 9000", "press next", "run 200", "press next", "run 100")
+        r(f"knob {who} 1", "press next", "run 14000", "press next", "run 500")
         s = r.state
-        t(s.reached > was and s.hold == 0 and s.holds == 0, f"{who}: after a while buttons and picture are Canon's", (s.reached - was, s.hold, s.holds, s.covered))
-        t(s.covered == 0, f"{who}: and nothing of ours is on the screen", s.covered)
+        t(s.hold == 0 and s.holds == 0 and s.covered == 0, f"{who}: after a while the next press gives Canon the picture back", (s.hold, s.holds, s.covered))
+        if who == "stuck_ui":           # it can't close Canon's dialog any more
+            t(s.mode == 0x68, "Canon's dialog is still open", s.mode)
+            r("press next", "press set", "tap 300 300")
+            t(r.state.reached == s.reached, "no dial changes anything in there")
+            r("press menu", "run 300")
+        t(r.state.mode == 0, f"{who}: it is closed, by MENU or by the task that still runs")
+        was = r.state.reached
+        r("press next", "press set", "tap 300 300")
+        t(r.state.reached >= was + 5, f"{who}: and then all buttons are Canon's", r.state.reached - was)
         r(f"knob {who} 0", "run 70000")
         s = r.state
         t(s.canons == 1 and s.tasks == "none", f"{who}: when it goes on, it leaves", s.d)

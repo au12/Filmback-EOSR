@@ -13,9 +13,10 @@
  * page is drawn by it as well, between two pieces of work. Only before there is memory, and
  * if there never is any, fb_ui does that itself.
  *
- * The shutter always wins. Canon gets every press of it at once, whatever Filmback does; the
- * memory goes back first, then the picture, then the buttons. If one of the tasks should ever
- * hang, the button task notices, and gives picture and buttons back without it.
+ * The shutter always wins. Canon gets every press of it at once, whatever Filmback does. Then
+ * fb_make gives the memory back, and fb_ui the picture and the buttons, and neither waits for
+ * the other. If one of them should ever hang, the button task notices, and gives picture and
+ * buttons back without it.
  *
  * GPL-2.0-or-later. Part of Filmback.
  */
@@ -55,11 +56,13 @@ void ask_push(void)
     if (!want_close) take_semaphore(is_shown, 100);
 }
 
-/* A page takes the maker a tenth of a second: that is long for the buttons, which are less urgent. */
+/* A page takes the maker a tenth of a second. That is long for the buttons, which are less urgent, and
+ * Canon's own work comes before them: so it looks for a finger on the shutter by itself. */
 static void breathe(void)
 {
     static int last; const int t = (int)now();
     if (t - last < 20 || (stage != OPEN && stage != OPENING)) return;
+    if (get_halfshutter_pressed()) { leave(1); return; }
     msleep(2);
     last = made_ms = (int)now();
 }
@@ -144,6 +147,7 @@ static void maker_task(void *what)
     else {
         make();
         give_semaphore(maker_gone);
+        files_end();
         if ((!by_shutter || ml_shutdown_requested) && !get_halfshutter_pressed()) { stopping = 0; maker_save(); }
     }
     running = 0;
@@ -216,11 +220,11 @@ static void ui_task(void *why)
     }
     t = (int)now();
     stage = LEAVING; want_close = stopping = d_enough = 1; to_show = 0;
-    wake(is_shown);
-    if (running == MAKE) { wake(maker_wakes); if (take_semaphore(maker_gone, by_shutter ? 60 : 200)) late++; }      /* 1: Canon's memory */
+    wake(is_shown); wake(maker_wakes);      /* the maker is more urgent: whenever it can go on, the memory goes back first */
     if (given_back) { rgba_buffer_clear(); ml_refresh_display_needed = 1; dialog_off(); }   /* we hung, and the button task has done it */
-    else if (by_shutter) { screen_end(); dialog_off(); }                                    /* 2: its picture, 3: its buttons */
-    else { dialog_off(); screen_end(); }
+    else if (by_shutter) { screen_end(); dialog_off(); }
+    else { dialog_off(); screen_end(); }    /* or Canon's dialog would be seen for a moment */
+    if (running == MAKE && take_semaphore(maker_gone, by_shutter ? 60 : 200)) late++;
     grace_from = (int)now();
     closing.times++; closing.by_shutter_ += by_shutter; closing.last = grace_from - t; closing.most = MAX(closing.most, closing.last);
     held = d_enough = 0; stage = GRACE;
@@ -249,13 +253,17 @@ static const struct { uint8_t code, is, again; } keys[] = {
     { 0x2D, K_RIGHT, 1 }, { 0x2F, K_LEFT, 1 }, { 0x31, K_UP, 1 }, { 0x33, K_DOWN, 1 },
     { 0x4F, K_NEXT, 0 }, { 0x51, K_PREV, 0 }, { 0x55, K_NEXT, 0 }, { 0x56, K_PREV, 0 },         /* the touch bar */
 };
-enum { TRASH = 0x0E, PLAY = 0x0C, BEFORE_ANY = 0x85, FINGER_DOWN = 0xA4, FINGER_UP = 0xA5, FINGER_MOVES = 0xA6 };
+enum { MENU = 0x06, TRASH = 0x0E, PLAY = 0x0C, BEFORE_ANY = 0x85, FINGER_DOWN = 0xA4, FINGER_UP = 0xA5, FINGER_MOVES = 0xA6 };
 
 /* Photos, movies, AF, the power switch, the card's door: these close Filmback, and Canon always gets them. */
 static int comes_first(int k) { return (k >= 0x20 && k <= 0x22) || k == 0x7D || k == 0x7E || k == 0x81 || k == 0x82 || k == 0x8E || k == 0x90 || k == 0x92 || k == 0x93 || k == 0x95; }
 
 /* What Filmback keeps for itself while it is open. Any other code is Canon's: it knows what that is, and we don't. */
 static int ours(int k) { return (k >= 0x02 && k <= 0x08) || k == PLAY || k == TRASH || k == 0x15 || k == 0x16 || k == 0x1A || k == 0x1B || (k >= 0x2D && k <= 0x36) || (k >= 0x4F && k <= 0x56); }
+
+/* One of our tasks hangs, and the picture is Canon's again. Its dialog may still be open, and a dial would change what
+ * that is about: until MENU or the shutter has closed it, the rest stays here. */
+static int hung(void) { return given_back && CANON_SHOWS == ML_DIALOG; }
 
 static void somebody(void) { wake(lent ? maker_wakes : ui_wakes); }     /* has pressed something */
 
@@ -264,7 +272,7 @@ static int points_to_memory(uint32_t p) { return !(p & 3) && ((p >= 0x1000 && p 
 static int touch(const struct event *e, int k)
 {
     const uint32_t *o = (const uint32_t *)e->obj; int x, y;
-    if (k == FINGER_DOWN) touch_is_ours = stage != CLOSED;      /* it belongs to whoever had it when the finger came down */
+    if (k == FINGER_DOWN) touch_is_ours = stage != CLOSED && (!given_back || hung());      /* it belongs to whoever had it when the finger came down */
     if (!touch_is_ours) return 1;
     if (stage == OPEN && points_to_memory((uint32_t)o) && points_to_memory(o[1])) {
         const int16_t *at = (const int16_t *)(o[1] + 0x10);     /* in 720 x 480 */
@@ -302,10 +310,11 @@ static unsigned int key_hook(unsigned int ctx)
         return 1;
     }
     if (stage == GRACE) return 1;
-    if (t - beat > 6000 || t - ui_beat > 6000) {        /* one of our tasks hangs. Canon gets its picture and its buttons back */
-        if (!given_back) { given_back = 1; leave(0); closing.hung++; r_refresh_hold = 0; menu_redraw_blocked = 0; rgba_buffer_clear(); r_menu_draw_end(); }
-        return 1;
+    if (!given_back && (t - beat > 6000 || t - ui_beat > 6000)) {       /* Canon gets its picture and its buttons back */
+        given_back = 1; leave(0); closing.hung++;
+        r_refresh_hold = 0; menu_redraw_blocked = 0; rgba_buffer_clear(); r_menu_draw_end();
     }
+    if (given_back) return !hung() || k == MENU;
     if (k == TRASH) { leave(0); return 0; }
     held = 0;
     for (i = 0; i < COUNT(keys); i++) if (keys[i].code == k) {

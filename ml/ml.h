@@ -83,6 +83,7 @@ extern volatile int owed;               /* ring() was called while nobody else c
 
 /* ---- files.c */
 void files_begin(void);
+void files_end(void);                   /* closes what was left open when the memory went back */
 void clean(const void *p, uint32_t n);  /* out of the cache               */
 extern uint32_t lent_at, lent_to;       /* the memory that Canon has lent */
 

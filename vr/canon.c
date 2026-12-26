@@ -159,11 +159,10 @@ static void review_over(vr *v, int a, int b) { (void)a; (void)b; if (v->sees == 
 /* a button that Filmback has let through */
 static void gets(vr *v, int code)
 {
-    const int shown = canon_covered(v) > 900;
     v->reached++;
     if (v->trace) vr_note(v, "Canon gets %02x", code);
-    if (v->mode == ML_DIALOG && shown && ((code >= 2 && code <= 8) || (code >= 0x2D && code <= 0x36) || (code >= 0x4F && code <= 0x56) || (code >= 0xA4 && code <= 0xA6) || code == PLAY || code == TRASH)) {
-        vr_stop(v, "button %02x goes to Canon's dialog under the page: it may change a setting", code);
+    if (v->mode == ML_DIALOG && code != MENU && ((code >= 2 && code <= 8) || (code >= 0x2D && code <= 0x36) || (code >= 0x4F && code <= 0x56) || (code >= 0xA4 && code <= 0xA6) || code == PLAY || code == TRASH)) {
+        vr_stop(v, "button %02x goes to Canon's dialog, which is still open: it may change a setting", code);
         return;
     }
     switch (code) {
@@ -173,7 +172,7 @@ static void gets(vr *v, int code)
         else if (v->mode) { v->mode_wants = 0; vr_soon(v, v->c.t + MS(v->mode_ms), mode_is, 0, 0); }
         break;
     case PLAY: if (!v->mode) sees(v, v->sees == SEES_PLAY ? SEES_LIVE : SEES_PLAY); break;
-    case MENU: if (v->menu) v->menu = 0; else if (!v->mode) sees(v, v->sees == SEES_LIVE || v->sees == SEES_REVIEW ? SEES_MENU : SEES_LIVE); break;
+    case MENU: if (v->menu) v->menu = 0; else if (v->mode) { v->mode_wants = 0; vr_soon(v, v->c.t + MS(v->mode_ms), mode_is, 0, 0); } else if (!v->mode) sees(v, v->sees == SEES_LIVE || v->sees == SEES_REVIEW ? SEES_MENU : SEES_LIVE); break;
     case TRASH: if (v->sees == SEES_LIVE) v->menu = !v->menu; break;           /* Magic Lantern's */
     default: if (v->sees == SEES_REVIEW && code < 0x7F) sees(v, SEES_LIVE); break;
     }
