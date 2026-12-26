@@ -20,14 +20,16 @@ static void draw(void)
     ui_color = roll_get(0, &r) ? roll_color(&r) : 0xFABA1A;
     head_line("Help", "Filmback " VERSION);
     for (i = 0; i < COUNT(keys); i++) { d_text(97, 142 + i * 48, 40, WHITE, keys[i][0]); d_text(330, 142 + i * 48, 40, QUIET, keys[i][1]); }
-    if (!asked) copy(t, "A report holds no names and no serial number.", sizeof t);
+    /* a line about the button that is chosen */
+    if (ui_at == DETAIL) copy(t, "For a report that has to say more.", sizeof t);
+    else if (ui_at == SHARP) copy(t, "Never tried on a camera. It counts from the next opening.", sizeof t);
+    else if (!asked) copy(t, "A report holds no names and no serial number.", sizeof t);
     else if (maker_doing() & DO_REPORT) copy(t, "Writing ...", sizeof t);
     else copy(t, maker_result == FB_OK ? "It is FILMBACK/REPORT.TXT on the card." : "The card didn" APOSTROPHE "t take it.", sizeof t);
-    d_text(97, 512, 32, asked ? WHITE : QUIET, t);
+    d_text(97, 512, 32, WHITE, t);
     button(REPORT, 34, 548, 306, 100, "Write a report");
     button(DETAIL, 359, 548, 306, 100, st.set.detail ? "Detailed log: on" : "Detailed log: off");
     button(SHARP, 684, 548, 306, 100, st.set.sharp ? "Sharp pages: on" : "Sharp pages: off");
-    if (ui_at == SHARP) d_text(97, 476, 32, WHITE, "Sharp pages have never been tried on a camera. They count from the next opening.");
 }
 
 static void act(int id)

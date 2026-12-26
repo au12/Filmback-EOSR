@@ -45,7 +45,7 @@ static uint32_t look(int *number)
 
 static void enter(void) { if (!ui_came_back) { at = photo_frame; bare = 0; } touched = close_up = 0; ui_at = MAIN; }
 
-static int is_print(uint32_t key) { return r.number && (r.is == ROLL_DONE ? !mark_out(key) : lab_is_done(&r, key)); }
+static int is_print(uint32_t key) { return r.number && lab_is_done(&r, key); }
 
 static const char *main_word(uint32_t key) { return !is_print(key) ? "Print this one" : touched ? "Print again" : "Another film"; }
 
@@ -84,9 +84,9 @@ static void draw(void)
         ev_text(mark_ev(key), t, sizeof t); d_center(576, 634, len(t) > 3 ? 32 : 40, WHITE, t);
         button(MAIN, 724, 566, 266, 108, main_word(key));
     }
-    /* the next one, ahead of time */
+    /* the next one, ahead of time. Two with 1024 dots across don't fit */
     k = all_of(&first);
-    if (at < k) { const uint32_t n = photo[first + at] & 0xFFFFFF; if (bare) want_photo(n, is, q.ev + mark_ev(n), 1024, 682); else want_photo(n, is, q.ev + mark_ev(n), 837, 558); }
+    if (at < k && !(bare && page.w == PAGE_W)) { const uint32_t n = photo[first + at] & 0xFFFFFF; if (bare) want_photo(n, is, q.ev + mark_ev(n), 1024, 682); else want_photo(n, is, q.ev + mark_ev(n), 837, 558); }
 }
 
 static void lighter(int by)

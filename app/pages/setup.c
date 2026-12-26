@@ -30,7 +30,7 @@ static void enter(void) { if (!ui_at) ui_at = 1; }
 
 static void draw(void)
 {
-    roll r; int i;
+    roll r; int i, k;
     d_clear();
     ui_color = roll_get(0, &r) ? roll_color(&r) : 0xFABA1A;
     head_line("Settings", "Saved as you change them");
@@ -40,6 +40,13 @@ static void draw(void)
         if (on) d_box(x, y, 474, 90, 14, ui_color);
         d_text(x + 18, y + 35, 32, on ? ink : QUIET, is[i].name);
         d_text(x + 18, y + 76, 40, on ? ink : WHITE, is[i].value[v]);
+        if (on && values(i) > 1) for (k = 0; k < values(i); k++) {      /* so many there are, and this is the one */
+            const int at = x + 454 - 14 - (values(i) - 1 - k) * 24;
+            if (k == v) d_box(at, y + 56, 14, 14, 7, ink); else d_outline(at, y + 56, 14, 14, 7, 2, ink);
+        } else if (on) {                                                /* another page */
+            const int a = d_dots(x + 436) * 16, b = d_dots(x + 450) * 16, c = d_dots(y + 45) * 16, h = d_dots(16) * 16;
+            path_new(); path_stroke(a, c - h, b, c, d_dots(5) * 16); path_stroke(b, c, a, c + h, d_dots(5) * 16); path_fill(ink);
+        }
     }
     /* the twelfth place says what the chosen one does */
     text_wrap(534, 92 + 5 * 98 + 35, 440, 32, 38, WHITE, is[ui_at - 1].help);

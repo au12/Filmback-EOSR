@@ -1,5 +1,6 @@
 /*
- * sheet.c - the contact sheet: all photos of a roll, six strips of six.
+ * sheet.c - the contact sheet: all photos of a roll, six strips of six. A shorter roll
+ * has shorter strips, so its photos are larger.
  *
  * Choose a frame and SET leaves it out, or puts it back. Or make it lighter or darker,
  * or print only this one. With Develop chosen, lighter and darker are for all of them.
@@ -37,8 +38,6 @@ static int look(void)
     return 1;
 }
 
-static int is_done(uint32_t key) { return r.is == ROLL_DONE ? !mark_out(key) : lab_is_done(&r, key); }
-
 /* With a frame chosen: the button that is filled. */
 static int set_does(uint32_t key)
 {
@@ -49,7 +48,7 @@ static int set_does(uint32_t key)
 static void one_frame(int n, int x, int y, int w, int h, int film_is)
 {
     const uint32_t key = photo_of(n); const int out = mark_out(key), ev = mark_ev(key), on = ui_at == (n - 1) % A_PAGE + 1; char t[12];
-    if (is_done(key)) print_at(x - 3, y - 3, w + 6, h + 6, 3, key, film_is, r.ev + ev); else photo_at(x, y, w, h, key, film_is, r.ev + ev);
+    if (lab_is_done(&r, key)) print_at(x - 3, y - 3, w + 6, h + 6, 3, key, film_is, r.ev + ev); else photo_at(x, y, w, h, key, film_is, r.ev + ev);
     if (out) {
         const int q = MM(h * 35 / 24, 32);
         d_veil(x, y, w, h, 0, 160);
@@ -63,17 +62,18 @@ static void one_frame(int n, int x, int y, int w, int h, int film_is)
 
 static void strips(int film_is)
 {
-    const int from = frame ? (frame - 1) / A_PAGE * A_PAGE : 0, h = 109; int row, i; char t[8];
-    for (row = 0; row < 6; row++) {
-        const int y = 4 + row * 1129 / 10;
-        if (from + row * 6 >= MAX(r.length ? MIN((int)r.length, from + A_PAGE) : 0, MAX(frames, 1))) break;
-        d_film(22, y, 721, h, r.kind, 0, 4);
-        for (i = 0; i < 6; i++) {
-            const int n = from + row * 6 + i + 1, x = 31 + i * 1178 / 10;
-            if (r.length && n > r.length) break;
+    const int all_of = r.is == ROLL_LOADED ? MAX(frames, r.length) : MAX(frames, 1), from = frame ? (frame - 1) / A_PAGE * A_PAGE : 0;
+    const int across = all_of <= 12 ? 4 : all_of <= 25 ? 5 : 6, most = MAX(across, 5) - 2 * (across == 4), rows = MIN((all_of - from + across - 1) / across, most);
+    const int w = 672 / across, h = w * 2 / 3, high = h * 35 / 24, apart = MIN((678 - high) * 10 / (most - 1), high * 10 + 60); int row, i; char t[8];
+    for (row = 0; row < rows; row++) {
+        const int y = 4 + row * apart / 10;
+        d_film(22, y, 721, high, r.kind, 0, 4);
+        for (i = 0; i < across; i++) {
+            const int n = from + row * across + i + 1, x = 31 + i * 7068 / across / 10;
+            if (n > all_of) break;
             put(t, sizeof t, "%d", n);
-            d_center(x + 56, y + h - 2, 15, 0xEFA23E, t);
-            if (n <= frames) one_frame(n, x, y + 17, 112, 75, film_is);
+            d_center(x + w / 2, y + high - 2, 15 * high / 109, 0xEFA23E, t);
+            if (n <= frames) one_frame(n, x, y + (high - h) / 2, w, h, film_is);
         }
     }
 }
@@ -109,7 +109,7 @@ static void draw(void)
         put(t, sizeof t, "%d", frame ? frame : frames);
         half(ONE, 776, !all, t); half(ALL, 883, all, "All");
     }
-    left = lab_left(&r);
+    left = r.is == ROLL_DONE && r.prints ? 0 : lab_left(&r);
     if (asking) {
         put(t, sizeof t, "Delete %d prints?", r.prints);
         d_text(776, 290, 32, WHITE, t); d_text(776, 326, 32, QUIET, "The raws stay.");
@@ -131,10 +131,11 @@ static void draw(void)
         }
     } else text_lines(776, 290, 32, 38, QUIET, looks ? "No photos on\nthis roll yet." : "One moment ...");
     back_arrow(736, 576, 70, 88);
-    if (r.is == ROLL_DONE) {
+    if (left) { put(t, sizeof t, "Develop %d", left); button(GO, 806, 576, 184, 88, t); }
+    else if (r.is == ROLL_DONE) {
         put(t, sizeof t, "Roll %d", r.number); d_right(990, 616, 32, QUIET, t);
         day_text(r.day, t, sizeof t); d_right(990, 654, 32, QUIET, t);
-    } else if (left) { put(t, sizeof t, "Develop %d", left); button(GO, 806, 576, 184, 88, t); }
+    }
     else if (frames) { d_right(990, 630, 32, QUIET, "All printed"); }
 }
 

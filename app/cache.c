@@ -86,25 +86,29 @@ void cache_drop(int is)
 void cache_hold(const uint8_t *p) { if (holds < COUNT(held)) held[holds++] = p; }
 void cache_let_go(void)           { holds = 0; }
 
-static int may_go(int i)
+/* hard: also what this page has been made from, though never what it shows */
+static int may_go(int i, int hard)
 {
     int k;
-    if (e[i].used == draws || !e[i].ready) return 0;
-    for (k = 0; k < holds; k++) if (held[k] == e[i].at) return 0;
+    if (!e[i].ready || (e[i].is.is == A_PROOFS && e[i].is.key == proofs_new)) return 0;
+    if (e[i].used == draws && !(hard && (e[i].is.is == A_NEGATIVE || e[i].is.is == A_PROOFS))) return 0;
+    for (k = 0; k < holds; k++) if (held[k] >= e[i].at && held[k] < e[i].at + e[i].size) return 0;
     return 1;
 }
 
+/* What pictures are made from goes to the upper end, everything else to the lower one: so a
+ * large piece doesn't leave the rest in two halves. */
 uint8_t *cache_new(const thing *t, uint32_t size)
 {
-    uint8_t *p = NULL; unsigned was;
+    uint8_t *p = NULL; unsigned was; const int high = t->is == A_NEGATIVE;
     size = (size + 63) & ~63u;
     cache_forget(t);
     while (!p && base) {
-        int i, best = -1; uint32_t gap, least = ~0u; const uint8_t *end = base;
+        int i, k, best = -1; uint32_t gap, least = ~0u; const uint8_t *end = base;
         was = lock();
-        for (i = 0; i <= entries; i++) {        /* the smallest gap that is large enough */
+        for (i = 0; i <= entries; i++) {        /* the smallest gap that is large enough, or the highest */
             gap = (uint32_t)((i < entries ? e[i].at : base + total) - end);
-            if (gap >= size && gap < least) { least = gap; best = i; p = base + (end - base); }
+            if (gap >= size && (high || gap < least)) { least = gap; best = i; p = base + (end - base) + (high ? gap - size : 0); }
             if (i < entries) end = e[i].at + e[i].size;
         }
         if (p && entries < ENTRIES) {
@@ -114,12 +118,21 @@ uint8_t *cache_new(const thing *t, uint32_t size)
             unlock(was);
             return p;
         }
-        for (p = NULL, i = 0, best = -1; i < entries; i++) if (may_go(i) && (best < 0 || e[i].used < e[best].used)) best = i;
+        for (p = NULL, best = -1, k = 0; k < 2 && best < 0; k++) for (i = 0; i < entries; i++) if (may_go(i, k) && (best < 0 || e[i].used < e[best].used)) best = i;
         if (best >= 0) out(best);
         unlock(was);
         if (best < 0) return NULL;
     }
     return NULL;
+}
+
+/* It has become smaller than it might have. */
+void cache_trim(const thing *t, uint32_t size)
+{
+    const unsigned was = lock(); const int i = place(t);
+    size = (size + 63) & ~63u;
+    if (i >= 0 && size < e[i].size) e[i].size = size;
+    unlock(was);
 }
 
 void cache_done(const thing *t, int ok)

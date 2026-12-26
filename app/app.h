@@ -208,16 +208,18 @@ int   want_trouble(uint32_t key);       /* why there is no picture: FB_E_..., 0:
 void  wants_begin(void);                /* a page is drawn from scratch   */
 void  wants_end(void);
 int   wants_open(void);                 /* some are still to come         */
+void  wants_again(void);                /* somebody has done something: what couldn't be made gets another chance */
 extern volatile int news;               /* goes up whenever something new is there to be shown */
 
 void  cache_begin(void *mem, uint32_t size);
 void  cache_end(void);
 uint8_t *cache_new(const thing *t, uint32_t size);      /* room for it, NULL: none left */
+void  cache_trim(const thing *t, uint32_t size);        /* so much of it is enough */
 void  cache_done(const thing *t, int ok);               /* it can be used now */
 uint8_t *cache_find(const thing *t);
 uint8_t *cache_like(const thing *t);    /* the same photo as large, but on another film */
 uint8_t *cache_negative(uint32_t key, int step, int *is);   /* that or a larger one */
-void  cache_hold(const uint8_t *p);     /* it stays, until ...            */
+void  cache_hold(const uint8_t *p);     /* what this lies in stays, until ... */
 void  cache_let_go(void);
 uint8_t *cache_shrink(uint32_t keep, uint32_t *rest);       /* the upper end of the memory, for developing */
 void  cache_grow(uint32_t by);
@@ -240,6 +242,8 @@ void  maker_do(int what);
 int   maker_doing(void);                /* DO_..., waiting or at work     */
 extern volatile int maker_result;       /* FB_...: how the last report or deleting went */
 void  looks_change(void);               /* a setting has: pictures are made anew */
+extern uint32_t proofs_new;             /* small photos that aren't on the card yet: which page of which roll. 0: none */
+void  proofs_save(void);
 int   film_tables(int film, fb_tables **t);         /* FB_OK, or why not. Only for the maker */
 extern uint8_t *work_mem; extern uint32_t work_len;     /* the engine's   */
 extern uint8_t *room_mem;               /* FB_SHOW_ROOM bytes, for anything short */

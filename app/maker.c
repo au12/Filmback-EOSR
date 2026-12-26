@@ -25,10 +25,13 @@ static volatile int wants, want_round;  /* so many; goes up with every page */
 static volatile int making;             /* 1: something the page asked for */
 static struct { uint32_t key; int why; } trouble[24];   /* photos without a picture */
 static int troubles;
+static thing refused[12];               /* what could not be made for another reason, such as no room */
+static volatile int refusals;
 
 static void wish(const thing *t)
 {
     int i;
+    for (i = 0; i < refusals; i++) if (!memcmp(&refused[i], t, sizeof *t)) return;
     for (i = 0; i < wants; i++) if (!memcmp(&want[i], t, sizeof *t)) return;
     if (wants < WANTS) want[wants++] = *t;
 }
@@ -36,6 +39,7 @@ static void wish(const thing *t)
 void wants_begin(void) { wants = 0; want_round++; cache_draw(); }
 void wants_end(void)   { if (wants) ring(); }
 int  wants_open(void)  { return wants || making; }
+void wants_again(void) { refusals = 0; }
 
 int want_trouble(uint32_t key)
 {
@@ -215,14 +219,14 @@ _Static_assert(sizeof(negative) <= UP, "UP is too small");
 typedef struct { uint32_t key, mark; uint16_t w, h; fb_seen seen; } proof_head;     /* it is kept on the card: no pointers in it */
 #define PROOF (512 + PROOF_W * PROOF_H * 4 + 40)
 _Static_assert(PROOF % 512 == 0 && sizeof(proof_head) <= 512, "a proof has whole blocks");
-static uint32_t proofs_new;             /* the page of the roll that has some that aren't on the card yet; 0: none */
+uint32_t proofs_new;                    /* the page of the roll that has some that aren't on the card yet; 0: none */
 static uint32_t whole[8]; static int wholes;        /* pages that have all of theirs */
 
 static void proofs_file(uint32_t page_is, char *path) { put(path, PATH, OUR "/PROOFS/ROLL%04d.PR%d", (int)(page_is >> 4), (int)(page_is & 15) + 1); }
 
 static thing proofs_thing(uint32_t page_is) { thing t; memset(&t, 0, sizeof t); t.is = A_PROOFS; t.key = page_is; return t; }
 
-static void proofs_save(void)
+void proofs_save(void)
 {
     const thing t = proofs_thing(proofs_new); const uint8_t *p = proofs_new ? cache_find(&t) : NULL; char path[PATH];
     proofs_new = 0;
@@ -261,7 +265,6 @@ static proof_head *proof_of(uint32_t key)
         if (!ok) memset(p, 0, A_PAGE * PROOF);
         cache_done(&t, 1);
     }
-    cache_hold(p);
     return (proof_head *)(void *)(p + (at % A_PAGE) * PROOF);
 }
 
@@ -310,6 +313,8 @@ static uint32_t negative_size(int step) { return UP + (uint32_t)(1620 / step * (
 static int negative_of(uint32_t key, int step, negative *to)
 {
     int is = step, rc; uint8_t *p = cache_negative(key, step, &is); proof_head *h = p || key == A_SAMPLE ? NULL : proof_of(key);
+    if (step < PROOF_STEP && proof_good(h, key)) h = NULL;      /* that one is there already */
+    if (h) cache_hold((const uint8_t *)h);
     if (!p && !(step >= PROOF_STEP && proof_good(h, key))) {
         thing t; memset(&t, 0, sizeof t); t.is = A_NEGATIVE; t.step = (uint8_t)(is = key == A_SAMPLE ? SAMPLE_STEP : step); t.key = key;
         if (!(step >= PROOF_STEP && h) && !(p = cache_new(&t, negative_size(is)))) return FB_E_MEMORY;
@@ -375,17 +380,21 @@ static int make_picture(const thing *t)
     const fb_part all = { 0, 0, 65536, 65536 }; const int need = MAX(t->w, t->h); fb_tables *film_; negative n; fb_opts o; fb_pic pic; picture *q; int rc, i, w, h, across, down;
     if ((rc = film_tables(t->film, &film_)) != FB_OK) return rc;
     cache_hold((const uint8_t *)film_);
+    /* first the room for the picture; what it is made from has to do with the rest */
+    if (!(q = (picture *)(void *)cache_new(t, (uint32_t)(sizeof *q + (size_t)(t->w * t->h) * 4)))) return FB_E_MEMORY;
     for (i = 0; i < COUNT(steps) - 1 && 1620 / steps[i] * 21 / 20 < need; i++) { }
-    while ((rc = negative_of(t->key, steps[i], &n)) == FB_E_MEMORY && i > 0) i--;       /* as many dots as there is room for */
-    if (rc) { bad_photo(t->key, rc); return rc; }
+    while ((rc = negative_of(t->key, steps[i], &n)) == FB_E_MEMORY && i > 0) i--;
+    if (rc) { cache_done(t, 0); bad_photo(t->key, rc); return rc; }
     i = n.seen.orientation == 6 || n.seen.orientation == 8;
     across = i ? n.neg.h : n.neg.w; down = i ? n.neg.w : n.neg.h;
     w = t->w; h = (w * down + across / 2) / across;
-    if (h > t->h) { h = t->h; w = (h * across + down / 2) / down; }
-    if (!(q = (picture *)(void *)cache_new(t, (uint32_t)(sizeof *q + (size_t)(w * h) * 4)))) return FB_E_MEMORY;
+    if (h > t->h) { h = t->h; w = MIN((h * across + down / 2) / down, t->w); }
+    if (t->w - w == 1) w = t->w;        /* no dark line beside it */
+    if (t->h - h == 1) h = t->h;
     q->im.w = pic.w = pic.pitch = w; q->im.h = pic.h = h; q->im.px = pic.at = (uint32_t *)(void *)(q + 1);
     look_opts(&o, t->ev);
     rc = fb_show(film_, &n.neg, &n.seen, &o, &all, &pic, room_mem);
+    cache_trim(t, (uint32_t)(sizeof *q + (size_t)(w * h) * 4));
     cache_done(t, !rc);
     return rc;
 }
@@ -407,15 +416,20 @@ static int make(const thing *t)
 /* One thing the page has asked for. cans: only a cartridge. */
 int maker_serve(int cans)
 {
-    thing t; int i, found = 0; unsigned was = lock();
+    thing t; int i, rc, found = 0; unsigned was = lock();
     for (i = 0; i < wants && !found; i++) if (!cans || want[i].is == A_CAN) {
         t = want[i]; found = 1;
         memmove(want + i, want + i + 1, (size_t)(wants - i - 1) * sizeof t); wants--;
     }
     unlock(was);
     if (!found) return 0;
-    if (t.film < films && !cache_find(&t) && make(&t) == FB_STOPPED && !stopping) news++;       /* somebody else came first: the page asks again */
-    else if (!wants) news++;
+    if (t.film < films && !cache_find(&t) && (rc = make(&t)) != FB_OK && !stopping) {
+        if (rc != FB_STOPPED && !want_trouble(t.key)) {     /* not again and again: only once somebody has done something */
+            if (refusals < COUNT(refused)) refused[refusals++] = t;
+            if (rc != FB_E_MEMORY || st.set.detail) note("kind %d of film %d, %d x %d: %s", t.is, t.film, t.w, t.h, fb_error(rc));
+        }
+        news++;                         /* somebody else came first: the page asks again */
+    } else if (!wants) news++;
     return 1;
 }
 
@@ -438,6 +452,7 @@ static int beforehand(void)
                 cache_let_go();
                 if (!(h = proof_of(key))) return 0;
                 if (proof_good(h, key)) continue;
+                cache_hold((const uint8_t *)h);
                 rc = unpack(key, 0, NULL, NULL, h);
                 if (rc) bad_photo(key, rc); else proofs_new = proofs_at;
                 return 1;
@@ -478,7 +493,7 @@ void maker_begin(void *mem, uint32_t size)
 {
     const uint32_t lists = (PHOTOS * 6 + 63) & ~63u, work = (fb_need() + 65535) & ~65535u; uint8_t *p = (uint8_t *)(((uintptr_t)mem + 63) & ~(uintptr_t)63);
     size -= (uint32_t)(p - (uint8_t *)mem); size &= ~63u;
-    pool = p; pool_len = size; photos = 0; photo = NULL; looks = 0; troubles = wholes = 0; proofs_new = 0; making = doing = 0;
+    pool = p; pool_len = size; photos = 0; photo = NULL; looks = 0; troubles = refusals = wholes = 0; proofs_new = 0; making = doing = 0;
     room_mem = p + lists;
     work_len = work; work_mem = p + size - work;
     cache_begin(room_mem + FB_SHOW_ROOM, size - work - lists - FB_SHOW_ROOM);

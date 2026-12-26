@@ -48,11 +48,11 @@ static uint32_t last_print(int *film_is, int *ev)
     int i, first, n;
     for (i = 0; i < ROLLS; i++) {
         const roll r = st.r[i];
-        if (!r.number || !r.prints || r.is == ROLL_LOADED) continue;
+        if (!r.number || !r.prints) continue;
         n = roll_photos(&r, &first);
         while (n > 0) {
             const uint32_t key = photo[first + --n] & 0xFFFFFF;
-            if (mark_out(key)) continue;
+            if (!lab_is_done(&r, key)) continue;
             *film_is = film_find(r.file); *ev = r.ev + mark_ev(key);
             return key;
         }

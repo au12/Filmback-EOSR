@@ -204,10 +204,11 @@ static int one_roll(roll *r)
 
 void develop(void)
 {
-    roll r; int rc = FB_OK; uint8_t *was = work_mem; uint32_t len_was = work_len, more; const uint32_t keep = page.w == PAGE_W ? 3700u << 10 : 2700u << 10;
+    roll r; int rc = FB_OK; uint8_t *was = work_mem; uint32_t len_was = work_len, more; const uint32_t keep = page.w == PAGE_W ? 4700u << 10 : 3500u << 10;
     lab.prints = lab.failed = lab.done = 0; lab.stop = 0; lab.result = -1; lab.bad = 0; lab.since = now();
     if (!looks || taken) rolls_look(photo ? photo : (uint32_t *)(void *)(room_mem - ((PHOTOS * 6 + 63) & ~63)), (uint32_t *)(void *)room_mem);
     marks_load();
+    if (proofs_new) proofs_save();
     if (!st.set.at_work) { st.set.at_work = 1; st.set.job_roll = (uint16_t)lab_roll; st.set.job_one = lab_one; }
     else { lab_roll = st.set.job_roll; lab_one = st.set.job_one; }          /* it goes on with what was cut off */
     if (st.set.half) st.set.half = 0;       /* it is made again now, over the half one */

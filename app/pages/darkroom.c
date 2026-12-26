@@ -45,7 +45,7 @@ static int sleeps_too_soon(void)
 static void strip(void)
 {
     const int y = 562, h = 103, mm = 294;           /* 1/100 units to a mm */
-    const int pitch = 38 * mm, x0 = 51200 - 18 * mm - (lab.frame - 1) * pitch; roll r; int i, first, n; char t[8];
+    const int busy = working(), pitch = 38 * mm, x0 = 51200 - 18 * mm - (lab.frame - 1) * pitch; roll r; int i, first, n; char t[8];
     if (!roll_get(lab.roll, &r)) return;
     n = roll_photos(&r, &first);
     d_film(0, y, 1024, h, r.kind, 0, 2);
@@ -54,8 +54,8 @@ static void strip(void)
         if (x <= -w || x >= PAGE_W) continue;
         d_fill(x, top, w, high, 0x0C0B0A);
         { const image *im = want_photo(key, lab.film, r.ev + mark_ev(key), w, high); if (im) d_image(x + (w - im->w * PAGE_W / page.w) / 2, top + (high - im->h * PAGE_W / page.w) / 2, im); }
-        if (i + 1 >= lab.frame) d_red(x, top, w, high, i + 1 == lab.frame ? 0 : -1, 0, 205);
-        if (i + 1 == lab.frame) d_outline(x - 6, top - 6, w + 12, high + 12, 6, 5, film_color(lab.accent));
+        if (busy && i + 1 >= lab.frame) d_red(x, top, w, high, i + 1 == lab.frame ? 0 : -1, 0, 205);
+        if (busy && i + 1 == lab.frame) d_outline(x - 6, top - 6, w + 12, high + 12, 6, 5, film_color(lab.accent));
         put(t, sizeof t, "%d", i + 1); d_center(x + 53, y + h - 2, 14, 0xEFA23E, t);
     }
 }
@@ -63,10 +63,8 @@ static void strip(void)
 /* The paper from one row of it to another, with the print as far as it is. */
 static void paper(int from, int to)
 {
-    const image *im = want_photo(lab.key, lab.film, lab.ev, PW, PH); const int y0 = d_dots(PY + from), y1 = d_dots(PY + to), keep = page.h; const uint32_t *px = page.px;
-    /* only these rows: the page is cut there for the time being */
-    page.h = y1;
-    (void)px;
+    const image *im = want_photo(lab.key, lab.film, lab.ev, PW, PH); const int y0 = d_dots(PY + from), y1 = d_dots(PY + to), keep = page.h;
+    page.h = y1;                        /* only these rows: the page is cut there for the time being */
     d_fill(PX, PY + from, PW + 2 * EDGE, to - from, PAPER);
     if (im) d_image_rows(PX + EDGE, PY + EDGE, PW, PH, im, y0, y1);
     d_red_rows(PX, PY, PW + 2 * EDGE, PH + 2 * EDGE, line, 26, 256, y0, y1);
@@ -108,6 +106,7 @@ static void right_side(void)
 static void draw(void)
 {
     d_glow(404, 250, 0x380A06, 0x1B0503, 0x040101);
+    if (!working() && lab.result >= 0) ui_at = SEE;
     ui_color = film_color(lab.accent);
     if (dark) {                         /* only how far it is */
         char t[8]; d_clear();

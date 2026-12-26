@@ -66,19 +66,19 @@ void back_arrow(int x, int y, int w, int h)
     d_icon(x + 15, y + h / 2 - 30, 60, I_BACK, 40, ICONS);
 }
 
-/* The nearest one that lies that way. */
+/* The nearest one that lies that way: straight ahead of it, or less than half a right angle beside. */
 static int toward(int dx, int dy)
 {
     const int from = which(ui_at); int i, best = -1, least = 1 << 30;
     if (from < 0) return -1;
     for (i = 0; i < places; i++) {
-        const place *a = &place_[from], *b = &place_[i]; int along, aside;
+        const place *a = &place_[from], *b = &place_[i]; int along, aside, gap;
         if (i == from || b->id & ONLY_TOUCH) continue;
         along = (b->x * 2 + b->w - a->x * 2 - a->w) * dx + (b->y * 2 + b->h - a->y * 2 - a->h) * dy;
-        /* how far it lies beside: nothing if they overlap that way */
-        aside = dx ? MAX(MAX(b->y - a->y - a->h, a->y - b->y - b->h), 0) : MAX(MAX(b->x - a->x - a->w, a->x - b->x - b->w), 0);
-        if (along <= 8 || aside * 2 > along) continue;
-        along += aside * 6 + (dx ? ABS(b->y * 2 + b->h - a->y * 2 - a->h) : ABS(b->x * 2 + b->w - a->x * 2 - a->w)) / 4;
+        aside = dx ? ABS(b->y * 2 + b->h - a->y * 2 - a->h) : ABS(b->x * 2 + b->w - a->x * 2 - a->w);
+        gap = dx ? MAX(b->y - a->y - a->h, a->y - b->y - b->h) : MAX(b->x - a->x - a->w, a->x - b->x - b->w);
+        if (along <= 8 || (gap >= 0 && aside > along)) continue;
+        along += MAX(gap, 0) * 6 + aside / 4;
         if (along < least) { least = along; best = i; }
     }
     return best;
@@ -194,7 +194,6 @@ static void finger(const event *e)
 void ui_open(int why)
 {
     in = out = 0; depth = 0; closing = 0; drawn = now() - 10000;
-    if (!st.set.length) st.set.length = 0;
     ui_only(&home);
     if (why == OPEN_DARKROOM || (st.set.at_work && st.set.cut < 2)) darkroom_go(st.set.at_work ? st.set.job_roll : 0, st.set.at_work ? st.set.job_one : 0);
     else if (!roll_get(0, &(roll){ 0 }) && !rolls_that_are(ROLL_WAITING) && !rolls_that_are(ROLL_DONE)) { shelf_for = SHELF_LOAD; ui_go(&shelf); }
@@ -206,6 +205,7 @@ int ui_step(void)
     while (out != in && !closing) {
         event e; const volatile event *q = &queue[out % COUNT(queue)];
         e.k = q->k; e.x = q->x; e.y = q->y; out++;
+        wants_again();
         if (e.k >= T_DOWN) finger(&e); else key(e.k);
         dirty = 1;
     }
