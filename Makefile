@@ -109,12 +109,15 @@ camera: $(B)/filmback.mo
 SYM     := $(ML)/platform/R.180/build/R_180.sym
 TCCX    := $(ML)/platform/R.180/build/tcc/libtccx.o
 VRH     := vr/vr.h vr/cpu.h
-$(B)/vr/link: vr/link.c | $(B)/vr/
+$(B)/vr/ml: FORCE | $(B)/vr/
+	@echo '$(abspath $(ML))' | cmp -s - $@ || echo '$(abspath $(ML))' > $@
+FORCE:
+$(B)/vr/link: vr/link.c $(B)/vr/ml
 	$(ARM)gcc -march=armv5te -O1 -w -I$(ML)/tcc -Wl,-Ttext-segment=0x10000000 -o $@ $< $(TCCX) --specs=rdimon.specs -lc -lrdimon -lm
 $(B)/vr/filmback.nm: $(B)/filmback.mo $(B)/vr/link vr/names.py
 	qemu-arm -B 0x100000000 -cpu cortex-a9 $(B)/vr/link $(SYM) $(B)/vr/filmback $(B)/filmback.mo | tail -1
 	$(PY) vr/names.py $(CAM)/one.o $(B)/vr/filmback > $@.new && mv $@.new $@
-$(B)/vr/vr: vr/main.c vr/os.c vr/canon.c vr/card.c vr/cpu.c $(VRH) | $(B)/vr/
+$(B)/vr/vr: vr/main.c vr/os.c vr/canon.c vr/card.c vr/cpu.c $(VRH) $(B)/vr/ml
 	gcc -O3 -g -std=gnu11 -Wall -Wextra -DSYM='"$(abspath $(SYM))"' -o $@ $(filter %.c,$^) -lm
 vr: $(B)/vr/vr $(B)/vr/filmback.nm
 

@@ -65,30 +65,44 @@ int  lab_untidy(void) { return half[0] != 0; }
 void lab_tidy(void)   { if (half[0]) { f_remove(half); half[0] = 0; } }
 
 /* Is there no such file, for sure? Opening one can fail for a moment. So the list of its folder
- * has to show the raw beside it, and not this one. */
-typedef struct { char name[13]; int raw, it; } sought;
+ * has to show others, or the raw beside it, and not this one. */
+typedef struct { char name[13]; int raw, it, others; } sought;
 static int look_for(void *ctx, const f_entry *e)
 {
     sought *s = ctx; const int n = len(s->name) - 3;
+    s->others = 1;
     if (e->folder || len(e->name) != n + 3 || memcmp(e->name, s->name, (size_t)n)) return 1;
     if (!compare(e->name, s->name)) s->it = 1; else if (!compare(e->name + n, "CR3")) s->raw = 1;
     return !s->it;
 }
-static int is_missing(const char *path)
+static int is_missing(const char *path, int beside)
 {
     char in[PATH]; sought s; int i;
     copy(in, path, sizeof in);
     for (i = len(in); i > 0 && in[i] != '/'; i--) { }
-    in[i] = 0; copy(s.name, path + i + 1, sizeof s.name); s.raw = s.it = 0;
+    in[i] = 0; copy(s.name, path + i + 1, sizeof s.name); s.raw = s.it = s.others = 0;
     f_list(in, look_for, &s);
-    return s.raw && !s.it;
+    return (beside ? s.raw : s.others) && !s.it;
+}
+
+/* It can't be read. Is that the raw's fault? If the card doesn't answer, the roll has to wait, or
+ * all that is left of it would be given up. */
+static int is_damaged(const char *raw)
+{
+    const int n = f_size(raw); int f, there;
+    if (n < 0) return is_missing(raw, 0);
+    if (!n) return 1;
+    if (!(f = f_open(raw))) return 0;
+    there = f_seek(f, (uint32_t)n - 1) && f_read(f, room_mem, 1) == 1;      /* its last byte: then it is too short */
+    f_close(f);
+    return there;
 }
 
 /* Did Filmback make this file? The camera's own JPEG is never replaced. */
 static int ours(const char *path)
 {
     char *b = (char *)room_mem; int i, n = file_read(path, b, 1024);
-    if (n < 0) return is_missing(path);
+    if (n < 0) return is_missing(path, 1);
     if (n < 1024) return f_size(path) < 1024;               /* a beginning of ours, cut off: Canon's are never that short */
     for (i = 0; i < 1016; i++) if (!memcmp(b + i, "Filmback", 8)) return 1;
     return 0;
@@ -135,6 +149,7 @@ static int frame(const roll *r, uint32_t key, int number, const fb_tables *t)
         if (rc != FB_E_READ) break;
         rest(300);
     }
+    if (rc == FB_E_READ && !stopping && is_damaged(raw)) { note("its raw is too short, or gone"); rc = FB_E_LAYOUT; }
     if (rc && rc != FB_E_DAMAGED && stopping) rc = FB_STOPPED;
     if (rc && rc != FB_E_DAMAGED && f.print) {
         copy(half, print, PATH);
@@ -203,7 +218,7 @@ static int one_roll(roll *r)
         rc = frame(r, key, lab.frame, t);
         cache_let_go();
         took = now() - took;
-        if (rc == FB_STOPPED || rc == FB_E_WRITE || rc == FB_E_MEMORY) return rc;
+        if (rc == FB_STOPPED || rc == FB_E_WRITE || rc == FB_E_READ || rc == FB_E_MEMORY) return rc;
         if (rc) {
             char name[12]; photo_tag(key, name);
             note("%s: %s", name, fb_error(rc));

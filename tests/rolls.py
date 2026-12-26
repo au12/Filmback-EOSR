@@ -28,8 +28,8 @@ def reference(raw, film, name, roll, frame, number, more=(), folder=100):
         return open(out, "rb").read()
 
 
-def prints_are_right(t, card, what, raws, film="GOLD200.FLM", name="Gold 200", roll=1, first=1, more=(), ev=None, frame=1):
-    """raws: which raw each frame is; None: there must be no print."""
+def prints_are_right(t, card, what, raws, film="GOLD200.FLM", name="Gold 200", roll=1, first=1, more=(), ev=None, frame=1, thumbs=True):
+    """raws: which raw each frame is; None: there must be no print. thumbs=False: one without its thumbnail is all right."""
     for i, raw in enumerate(raws):
         path = f"DCIM/ROLL{roll:04d}/IMG_{first + i:04d}.JPG"
         got = card.read(path)
@@ -38,6 +38,8 @@ def prints_are_right(t, card, what, raws, film="GOLD200.FLM", name="Gold 200", r
             continue
         light = () if not ev or not ev[i] else ("--ev", str(ev[i]))
         want = reference(raw, film, name, roll, frame + i, first + i, tuple(more) + light)
+        if not thumbs and got != want:
+            want = reference(raw, film, name, roll, frame + i, first + i, tuple(more) + light + ("--no-thumb",))
         t(got == want, f"{what}: {path} is the computer's, byte for byte", "missing" if got is None else f"{len(got)} bytes, not {len(want)}")
 
 

@@ -137,10 +137,11 @@ void files_start(void *ctx, fb_job *j)
 {
     files *f = ctx; const int which = j->file == FB_FILE_PRINT, h = which ? f->print : f->raw; const uint32_t t = now();
     j->got = -1; j->busy = 0;
-    if (stopping) return;
+    if (stopping || (which && f->full)) return;         /* what comes after a gap is of no use */
     if (f->at[which] != j->off && !f_seek(h, j->off)) return;
     j->got = j->write ? f_write(h, j->buf, j->len) : f_read(h, j->buf, j->len);
     f->at[which] = j->off + (uint32_t)MAX(j->got, 0);
+    if (which && j->got != (int32_t)j->len) f->full = 1;
     f->waited += now() - t; f->moved += (uint32_t)MAX(j->got, 0);
 }
 void files_finish(void *ctx, fb_job *j) { (void)ctx; (void)j; }

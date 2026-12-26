@@ -101,6 +101,7 @@ static void right_side(void)
     put(t, sizeof t, "%d", lab.prints); d_text(X - 3, 132, len(t) > 2 ? 104 : 152, WHITE, t);
     d_text(X, 178, 40, WHITE, lab.prints == 1 ? "print" : "prints");
     if (lab.result == FB_E_WRITE) text_lines(X, 260, 32, 36, WHITE, cam_room() >= 0 && cam_room() < 40 ? "Card full.\nMake room\nfor prints." : "The card didn" APOSTROPHE "t\ntake it. Switch\noff and on.");
+    else if (lab.result == FB_E_READ) text_lines(X, 260, 32, 36, WHITE, "The card doesn" APOSTROPHE "t\nanswer. Switch\noff and on.");
     else if (lab.result == FB_E_MEMORY) text_lines(X, 260, 32, 36, WHITE, "No memory.\nSwitch off\nand on.");
     else if (lab.result == FB_E_RECIPE) text_lines(X, 260, 32, 36, WHITE, "Its film isn" APOSTROPHE "t\non the card.");
     else if (lab.result == FB_STOPPED) text_lines(X, 260, 32, 36, SOFT, "Stopped. The\nrest waits.");

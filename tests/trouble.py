@@ -50,7 +50,9 @@ def battery_while_developing(t, how):
     def check(what, s, c):
         t(s[0].dead == 1 or s[0].page == "darkroom", f"{what}: it was cut off, or done", s[0].d)
         t(s[1].stopped == 0 and s[1].page in ("darkroom", "home"), f"{what}: the next time it goes on", s[1].d)
-        prints_are_right(t, c, what, [0, 1], more=("--phone",))
+        begun = s[1].page == "darkroom"         # the very first thing it writes down is that it develops now
+        t(begun or float(what.split()[-1]) <= 3, f"{what}: and it had begun", s[1].d)
+        prints_are_right(t, c, what, [0, 1] if begun else [None, None], more=("--phone",))
         raws_are_untouched(t, c, what, 2)
         nothing_strange(t, c, what, 2)
 
@@ -100,7 +102,7 @@ def one_call_fails(t, kinds, times):
     for kind in kinds:
         def check(what, s, c):
             t(all(x.stopped == 0 for x in s) and s[1].canons == 1, f"{what}: Canon has everything back", s[1].d)
-            prints_are_right(t, c, what, [0, 1], more=("--phone",))
+            prints_are_right(t, c, what, [0, 1], more=("--phone",), thumbs=kind != "write")      # it is the last thing that is written
             raws_are_untouched(t, c, what, 2)
             nothing_strange(t, c, what, 2)
 

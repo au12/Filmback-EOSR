@@ -250,7 +250,7 @@ void  maker_save(void);                 /* then this puts it there. It needs non
 int   maker_serve(int cans);            /* one thing that the page has asked for; cans: only a cartridge */
 void  look_opts(fb_opts *o, int ev);    /* as the settings have it        */
 /* the engine's files */
-typedef struct { int raw, print; uint32_t at[2], waited, moved; } files;
+typedef struct { int raw, print, full; uint32_t at[2], waited, moved; } files;      /* full: the card didn't take all of it */
 void  files_start(void *ctx, fb_job *j);
 void  files_finish(void *ctx, fb_job *j);
 void  maker_do(int what);
