@@ -68,7 +68,7 @@ fine.
 **"Its film isn't on the card."** The recipe was deleted or renamed. Put it back, or give the roll
 another film on its contact sheet.
 
-**It takes much longer than 20 seconds a frame.** C-RAW does, about twice as long. If it is RAW, please
+**It takes much longer than half a minute a frame.** C-RAW does, about twice as long. If it is RAW, please
 send a report: that number is what we know least about.
 
 **The prints are too dark or too light.** They follow the exposure you chose, as slide film would. On

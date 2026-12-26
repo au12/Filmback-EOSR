@@ -108,7 +108,7 @@ full, and a new one of the same film begins.
 ![The darkroom](screenshots/darkroom.png)
 
 The print comes up from the top. Below the line it still lies in the red light. A frame takes
-about 20 seconds at full size and under two at phone size.
+about half a minute at full size and five seconds at phone size.
 
 - **Take a photo at any time.** Developing waits, and goes on when you open Filmback again.
 - **INFO**, or a tap on the print, makes the page dark but for the number of the frame.
@@ -158,7 +158,7 @@ SET goes to the next value, and it counts at once.
 
 | | |
 |---|---|
-| Print size | *Full*, 6720 x 4480, 7 to 14 MB. Or *Phone*, 1620 x 1080, half a megabyte, twelve times as quick |
+| Print size | *Full*, 6720 x 4480, 7 to 14 MB. Or *Phone*, 1620 x 1080, half a megabyte, six times as quick |
 | White balance | *The camera's*: as the camera was set. *The film's*: daylight film under a lamp turns orange, as it used to |
 | Even out brightness | Lifts dark photos and calms bright ones, frame by frame, as a photo lab would |
 | Grain and glow | Without either, if you like the colors but not that. Only some films glow |

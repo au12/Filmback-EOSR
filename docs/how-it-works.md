@@ -62,15 +62,16 @@ It happens on the raw's own numbers, before the film and its grain.
 ## Speed
 
 **Nobody has measured it on a camera yet.** These numbers are counted: the real program, instruction by
-instruction, with what is known of the processor, its caches and the card. They can be off by a third.
+instruction, with what is known of the processor, its caches and the card. They can be off by a third. The time for
+reading the raw and writing the print is in them.
 
 | | |
 |---|---|
 | Photo on another film | a few hundredths of a second |
-| A full-size print, 6720 x 4480, from RAW | about 20 seconds |
-| The same from C-RAW | about 40 |
-| A print for the phone, 1620 x 1080 | under 2 |
-| A roll of 36 at full size | about 12 minutes |
+| A full-size print, 6720 x 4480, from RAW | about 28 seconds |
+| The same from C-RAW | about 55 |
+| A print for the phone, 1620 x 1080 | about 5 |
+| A roll of 36 at full size | about 17 minutes |
 
 M-Film's largest print on a real EOS R has 3360 x 2240 dots, a quarter of that, and takes 42 to 51
 seconds, says [its author](https://github.com/rizmarino/mfilm-canon-film-simulation-eosr/blob/eosr/docs/eos-r.md).

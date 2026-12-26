@@ -30,7 +30,7 @@ Take the card out and you have the EOS R you always had. **[Install it](#install
 - **[The frame counter](docs/screenshots/count.png)** in the corner for two seconds after a photo:
   *14/36*. Like the little window on the back of a film camera.
 - **Nothing runs while you shoot.** Filmback works out afterwards which photo is on which roll.
-- **Full-size prints from the raw,** RAW or C-RAW, or small ones for the phone in two seconds each.
+- **Full-size prints from the raw,** RAW or C-RAW, or small ones for the phone in a few seconds each.
 - **Twenty films by their real names,** and one plain one: from Portra 400 and Gold 200 to
   CineStill 800T, Kodachrome 64 and Tri-X 400, each matched to
   [what is known of it](docs/films.md#how-close-are-they).
@@ -90,8 +90,8 @@ step finds out which one yours has.
 
 - Only the EOS R, only that firmware. Not the RP, the R5 or the R6.
 - It develops raws. With *Image quality* on JPEG only there is nothing to develop.
-- **The times are counted, not measured:** about 20 seconds for a full-size print, 12 minutes for a
-  roll of 36, twice that for C-RAW, and 2 seconds a frame at phone size.
+- **The times are counted, not measured:** about 28 seconds for a full-size print, 17 minutes for a
+  roll of 36, twice that for C-RAW, and 5 seconds a frame at phone size.
 - The camera has to stay awake for that long. *Auto power off* on *Disable* does it.
 - Canon's playback shows the raws, not the prints. Filmback shows both.
 - Formatting a card in the camera removes Filmback from it.

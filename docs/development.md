@@ -6,7 +6,7 @@ On Linux:
 
 ```sh
 sudo apt install gcc make clang lld nodejs zip gcc-arm-none-eabi libnewlib-arm-none-eabi \
-    gcc-arm-linux-gnueabihf qemu-user python3-numpy python3-pil dosfstools exfatprogs mtools
+    gcc-arm-linux-gnueabihf qemu-user python3-numpy python3-pil python3-docutils dosfstools exfatprogs mtools
 make                            # the programs for the computer
 make card                       # what goes into FILMBACK on the card
 make site                       # the Film Lab: build/site
