@@ -17,6 +17,7 @@ typedef struct { uint32_t magic, version, count, size, check; state s; } saved;
 static saved box;
 static uint32_t count;                  /* goes up with every save        */
 static volatile int unsaved;
+static uint32_t failed;                 /* when that went wrong the last time; 0: it didn't */
 
 static const char *name(uint32_t k) { return k & 1 ? OUR "/STATE2.DAT" : OUR "/STATE1.DAT"; }
 
@@ -66,7 +67,7 @@ void state_load(void)
 }
 
 void changed(void)       { unsaved = 1; ring(); }
-int  state_unsaved(void) { return unsaved; }
+int  state_unsaved(void) { return unsaved && (!failed || now() - failed > 5000); }     /* a card that is full, or broken: not again and again */
 
 int state_save(void)
 {
@@ -78,9 +79,11 @@ int state_save(void)
     unlock(was);
     box.magic = STATE_MAGIC; box.version = STATE_VERSION; box.count = ++count; box.size = sizeof st;
     box.check = crc32(&box.s, sizeof st);
-    if (file_write(name(count), &box, sizeof box)) return 1;
-    note("the state could not be saved");
-    count--;                            /* the same file again: the other one is good */
+    if (file_write(name(count), &box, sizeof box)) { failed = 0; return 1; }
+    count--; unsaved = 1;               /* the same file again: the other one is good */
+    if (stopping) return 0;
+    if (!failed) note("the state could not be saved");
+    failed = now() | 1;
     return 0;
 }
 

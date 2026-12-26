@@ -50,6 +50,7 @@ void cam_menu(void);                    /* opens Magic Lantern's          */
 
 /* ---- the screen */
 void show(int from, int to);            /* these rows of dots of the page are new */
-uint32_t *screen(int *pitch, int *w, int *h);       /* what is on the screen itself: for the start picture */
+uint32_t *screen(int *pitch, int *w, int *h);       /* the screen itself, to draw on: for the start picture */
+void screen_shown(void);                /* what was drawn on it can be seen now */
 
 #endif

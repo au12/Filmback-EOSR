@@ -47,7 +47,7 @@ static uint32_t between(uint32_t a, uint32_t b, int t)      /* t: 0..256 */
 static void scene(int x0, int y0)
 {
     const int sx = dots(SUN_X) - x0, sy = dots(SUN_Y) - y0, reach = dots(420), all = reach * reach; int x, y;
-    for (y = 0; y < page.h; y++) {      /* the sky, and the light around the sun */
+    for (y = 0; y < page.h && d_go_on(3 * page.w); y++) {   /* the sky, and the light around the sun */
         const uint32_t sky = between(0xE98222, 0xFBC562, MIN((y0 + y) * 256 / dots(Y + 420), 256)); uint32_t *o = page.px + y * page.pitch;
         for (x = 0; x < page.w; x++) {
             const int d = (x - sx) * (x - sx) + (y - sy) * (y - sy), near = d < all ? (all - d) / (all >> 8) : 0;
@@ -78,6 +78,7 @@ void start_draw(int ms)
     static int before; const canvas keep = page; const int front = MAX(FRONTS - ms / STEP_MS, 0); int c, r, i;
     if ((page.px = screen(&page.pitch, &page.w, &page.h)) == NULL) { page = keep; return; }
     wide = page.w;
+    if (before == front + 1) { page = keep; return; }
     if (!before) {
         d_clear();
         for (i = 0; i < 16; i++) d_box(29 + i % 8 * 128, i < 8 ? 11 : 635, 70, 36, 9, 0xF6F0E2);
@@ -86,4 +87,5 @@ void start_draw(int ms)
         if (!before || raw_at(front, c, r) != raw_at(before - 1, c, r)) square(c, r, raw_at(front, c, r));
     before = front + 1;                 /* 0: nothing has been drawn yet  */
     page = keep;
+    screen_shown();
 }

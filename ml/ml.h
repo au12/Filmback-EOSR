@@ -79,6 +79,7 @@ int  since_photo(void);                 /* milliseconds                   */
 int  photo_view(void);                  /* the display shows the picture and nothing else */
 int  in_finder(void);
 extern volatile int shutter_ms;         /* now() when the shutter was touched last */
+extern volatile int owed;               /* ring() was called while nobody else could run: unlock() makes up for it */
 
 /* ---- files.c */
 void files_begin(void);

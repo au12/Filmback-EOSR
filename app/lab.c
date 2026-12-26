@@ -65,11 +65,31 @@ static int tick(void *ctx, int done, int total)
 int  lab_untidy(void) { return half[0] != 0; }
 void lab_tidy(void)   { if (half[0]) { f_remove(half); half[0] = 0; } }
 
+/* Is there no such file, for sure? Opening one can fail for a moment. So the list of its folder
+ * has to show the raw beside it, and not this one. */
+typedef struct { char name[13]; int raw, it; } sought;
+static int look_for(void *ctx, const f_entry *e)
+{
+    sought *s = ctx; const int n = len(s->name) - 3;
+    if (e->folder || len(e->name) != n + 3 || memcmp(e->name, s->name, (size_t)n)) return 1;
+    if (!compare(e->name, s->name)) s->it = 1; else if (!compare(e->name + n, "CR3")) s->raw = 1;
+    return !s->it;
+}
+static int is_missing(const char *path)
+{
+    char in[PATH]; sought s; int i;
+    copy(in, path, sizeof in);
+    for (i = len(in); i > 0 && in[i] != '/'; i--) { }
+    in[i] = 0; copy(s.name, path + i + 1, sizeof s.name); s.raw = s.it = 0;
+    f_list(in, look_for, &s);
+    return s.raw && !s.it;
+}
+
 /* Did Filmback make this file? The camera's own JPEG is never replaced. */
 static int ours(const char *path)
 {
     char *b = (char *)room_mem; int i, n = file_read(path, b, 1024);
-    if (n < 0) return 1;                                    /* there is none */
+    if (n < 0) return is_missing(path);
     if (n < 1024) return f_size(path) < 1024;               /* a beginning of ours, cut off: Canon's are never that short */
     for (i = 0; i < 1016; i++) if (!memcmp(b + i, "Filmback", 8)) return 1;
     return 0;
@@ -91,7 +111,7 @@ static void settled(const char *path)
 
 static int frame(const roll *r, uint32_t key, int number, const fb_tables *t)
 {
-    char raw[PATH], print[PATH], words[64], by[24]; static files f; fb_opts o; fb_io io; fb_work w; int rc = FB_OK, i, beside = st.set.beside;
+    char raw[PATH], print[PATH], words[64], by[24]; static files f; fb_opts o; fb_io io; fb_work w; int rc = FB_STOPPED, i, beside = st.set.beside;
     photo_path(key, raw);
     print_path(r, key, beside, print);
     if ((beside && !ours(print)) || (beside && r->again)) { beside = 0; make_folder(r); print_path(r, key, 0, print); }
@@ -116,6 +136,7 @@ static int frame(const roll *r, uint32_t key, int number, const fb_tables *t)
         if (rc != FB_E_READ) break;
         rest(300);
     }
+    if (rc && rc != FB_E_DAMAGED && stopping) rc = FB_STOPPED;
     if (rc && rc != FB_E_DAMAGED && f.print) {
         copy(half, print, PATH);
         if (!stopping) lab_tidy();      /* otherwise it has to wait: the card belongs to the photo now */
@@ -225,11 +246,11 @@ void develop(void)
     work_mem = bench = cache_shrink(keep, &more); work_len = bench_len = len_was + more;
     while (rc == FB_OK && next_roll(&r)) rc = one_roll(&r);
     work_mem = was; work_len = len_was; cache_grow(more);
-    lab.on = 0; lab.result = rc;
+    lab.on = 0; lab.result = stopping ? FB_STOPPED : rc;
     st.set.cut = 0; changed();              /* the camera is still alive */
     if (stopping) st.set.at_work = 2;       /* a photo comes first: this goes on later */
     else { st.set.at_work = 0; state_save(); }      /* done, or somebody has pressed Stop, or it can't go on */
-    note("developing ended: %s; %d prints, %d not", fb_error(rc), lab.prints, lab.failed);
+    note("developing ended: %s; %d prints, %d not", fb_error(lab.result), lab.prints, lab.failed);
     if (!stopping) log_save();
     news++;
 }

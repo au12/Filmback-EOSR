@@ -17,8 +17,10 @@ static int busy;                        /* photos have been taken that may not b
 static int day, memory;
 
 uint32_t now(void) { return (uint32_t)get_ms_clock(); }
+/* No semaphore is given while the interrupts are off: nobody knows whether Canon's system likes that. */
+volatile int owed;
 unsigned lock(void) { return cli(); }
-void unlock(unsigned was) { sei(was); }
+void unlock(unsigned was) { sei(was); if (owed && !was) { owed = 0; ring(); } }
 
 /* Magic Lantern knows where Canon's functions are, and that is different in every camera and
  * every firmware: one address is as good as a name. This is the EOS R with firmware 1.8.0. */

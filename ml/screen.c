@@ -133,6 +133,7 @@ static int sharp_still(void)            /* is ours still there? */
 /* --------------------------------------------------------------- the page */
 
 uint32_t *screen(int *pitch, int *w, int *h) { *pitch = PITCH; *w = WIDE; *h = HIGH; return layer(); }
+void screen_shown(void) { if (!d_enough) push(); }
 
 uint32_t screen_needs(void) { return fine_ ? PAGE_W * PAGE_H * 4 : WIDE * HIGH * 4; }
 
@@ -144,11 +145,14 @@ void screen_canvas(uint32_t *px)
     else d_page(px, WIDE, WIDE, HIGH);
 }
 
+/* Copying takes a while, too. 0: nobody is going to see it. */
+static int go_on(int y) { if (!(y & 63) && d_rest) d_rest(); return !d_enough; }
+
 /* 1024 x 682 dots onto 720 x 480: every dot is made of the ones that it lies over. Steps in 1/256ths. */
 static void smaller(int from, int to)
 {
     static uint32_t line[WIDE + 16]; uint32_t *const row = (uint32_t *)(((uint32_t)line + 31) & ~31u); int x, y;
-    for (y = from; y < to; y++) {
+    for (y = from; y < to && go_on(y); y++) {
         const int at = y * PAGE_H * 256 / HIGH, fy = at & 255; const uint32_t *a = drawn_on + (at >> 8) * PAGE_W, *b = at >> 8 < PAGE_H - 1 ? a + PAGE_W : a; int ax = 0;
         for (x = 0; x < WIDE; x++, ax += PAGE_W * 256 / WIDE) {
             const int i = ax >> 8, j = i < PAGE_W - 1 ? i + 1 : i; const uint32_t fx = (uint32_t)(ax & 255), gx = 256 - fx;
@@ -163,8 +167,10 @@ static void smaller(int from, int to)
 void show(int from, int to)
 {
     int y;
+    if (d_enough) return;
     if (drawn_on && page.w == PAGE_W) smaller(MAX(from * HIGH / PAGE_H - 1, 0), MIN((to * HIGH + PAGE_H - 1) / PAGE_H + 1, HIGH));
-    else if (drawn_on) for (y = from; y < to; y++) fb_copy_arm(layer() + y * PITCH, drawn_on + y * WIDE, WIDE * 4);
+    else if (drawn_on) for (y = from; y < to && go_on(y); y++) fb_copy_arm(layer() + y * PITCH, drawn_on + y * WIDE, WIDE * 4);
+    if (d_enough) return;
     sharp_at = 0; shown_ms = (int)now();
     push();
 }
@@ -194,7 +200,7 @@ void screen_round(void)
 void screen_end(void)
 {
     rgba_buffer_clear();
-    push();
+    screen_push();
     drawn_on = NULL; sharp_at = 0;
     r_refresh_hold = 0;
     menu_redraw_blocked = 0;

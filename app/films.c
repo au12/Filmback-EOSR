@@ -59,10 +59,10 @@ int film_find(const char *file)
 
 static void pack_open(void)
 {
-    if (file_read(PACK, &pack, sizeof pack) == (int)sizeof pack && pack.magic == PACK_MAGIC && pack.bake == PACK_BAKE && pack.table_size == sizeof(fb_tables) && pack.count <= FILMS && pack.mine == crc32(&pack, offsetof(pack_head, mine))) return;
-    memset(&pack, 0, sizeof pack);
+    pack_head h;
+    if (file_read(PACK, &h, sizeof h) != (int)sizeof h || h.magic != PACK_MAGIC || h.bake != PACK_BAKE || h.table_size != sizeof(fb_tables) || h.count > FILMS || h.mine != crc32(&h, offsetof(pack_head, mine))) memset(&h, 0, sizeof h);
+    if (!stopping) pack = h;
 }
-
 
 /* At the start: the list as it was the last time, so that the first page has its film. */
 void films_ready(void)
@@ -112,6 +112,7 @@ int films_look(char *room)
     if (!f_list(FOLDER, each, &l)) l.n = 0;
     if (stopping) return 0;
     f_list(OUR, each_pack, is);
+    if (stopping) return 0;
     if (is[0] != pack_is[0] || is[1] != pack_is[1] || (is[0] && !pack.magic)) { pack_open(); news_ = 1; }
     if (l.n != films || l.order[0] != order_is[0] || l.order[1] != order_is[1]) news_ = 1;
     for (i = 0; i < l.n && !news_; i++) { k = film_find(l.f[i].file); news_ = k < 0 || film[k].size != l.f[i].size || film[k].stamp != l.f[i].stamp; }
@@ -152,6 +153,7 @@ int films_look(char *room)
         for (k = 0; pack.magic && k < (int)pack.count; k++) if (pack.check[k] == check) c->packed = (int8_t)k;
         i++;
     }
+    if (stopping) return 0;                     /* what couldn't be read any more is missing */
     was = lock();
     memcpy(film, l.f, (size_t)l.n * sizeof *film);
     films = l.n;

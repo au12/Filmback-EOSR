@@ -24,15 +24,16 @@
 volatile int stage = CLOSED, touched_ms, given_back;
 static struct semaphore *ui_wakes, *maker_wakes, *maker_gone, *page_is, *is_shown;
 
-static volatile int want_close, by_shutter, beat, made_ms, grace_from, opened_ms;       /* beat: somebody has looked at the page last; made_ms: the maker has */
+static volatile int want_close, by_shutter, grace_from, opened_ms;
+static volatile int beat, ui_beat, made_ms;     /* somebody has looked at the page last; fb_ui is alive; the maker is */
 static volatile int trash_ms, played;   /* Trash was pressed while Canon shows the last photo; PLAY has been pressed since that */
 static volatile int held, held_ms;      /* an arrow is held down          */
 static volatile int touch_is_ours, menu_after, to_show;        /* to_show: the maker has drawn a page */
 static struct { int times, by_shutter_, last, most, no_dialog, dark, canon, hung; } closing;    /* for the report */
 
 static void wake(struct semaphore *s) { if (s) give_semaphore(s); }
-void ring(void) { wake(maker_wakes); }
-static void leave(int shutter) { if (shutter) by_shutter = 1; want_close = stopping = 1; wake(maker_wakes); wake(ui_wakes); }
+void ring(void) { const unsigned was = lock(); sei(was); if (was) owed = 1; else wake(maker_wakes); }
+static void leave(int shutter) { if (shutter) by_shutter = 1; want_close = stopping = d_enough = 1; wake(maker_wakes); wake(ui_wakes); }
 
 /* ------------------------------------------------------------- the page */
 
@@ -52,6 +53,15 @@ void ask_push(void)
     to_show = 1;
     wake(ui_wakes);
     if (!want_close) take_semaphore(is_shown, 100);
+}
+
+/* A page takes the maker a tenth of a second: that is long for the buttons, which are less urgent. */
+static void breathe(void)
+{
+    static int last; const int t = (int)now();
+    if (t - last < 20 || (stage != OPEN && stage != OPENING)) return;
+    msleep(2);
+    last = made_ms = (int)now();
 }
 
 /* One look at it: has somebody pressed something, is there something new to show? Whoever
@@ -105,13 +115,13 @@ static void make(void)
     maker_begin(m + size, LEND - size);
     screen_canvas((uint32_t *)(void *)m);
     ui_all();
-    lent = 1;
+    lent = 1; d_rest = breathe;
     while (!stopping) {
         made_ms = (int)now();
         if (!look()) break;
         if (!maker_step()) take_semaphore(maker_wakes, 30);
     }
-    stopping = 1;
+    stopping = 1; d_rest = NULL;
     maker_end(by_shutter || ml_shutdown_requested);
     screen_canvas(NULL);
     lent = 0; lent_at = lent_to = 0;
@@ -134,7 +144,7 @@ static void maker_task(void *what)
     else {
         make();
         give_semaphore(maker_gone);
-        if ((!by_shutter || ml_shutdown_requested) && !get_halfshutter_pressed()) maker_save();
+        if ((!by_shutter || ml_shutdown_requested) && !get_halfshutter_pressed()) { stopping = 0; maker_save(); }
     }
     running = 0;
 }
@@ -175,7 +185,7 @@ static void dialog_off(void)
 
 static void ui_task(void *why)
 {
-    const int began = (int)now(); int asked = began, other = 0, dark = 0, looked = began, t;
+    const int began = (int)now(); int asked, other = 0, dark = 0, looked = began, t;
     notice_off();                       /* or it would come back when we close */
     camera_look();
     menu_redraw_blocked = 1;
@@ -185,12 +195,13 @@ static void ui_task(void *why)
     ui_open((int)why);
     look();
     SetGUIRequestMode(ML_DIALOG);       /* the buttons have to go somewhere: Canon has a dialog open under our page */
+    asked = (int)now();
     while (!want_close && !ml_shutdown_requested && !given_back) {
-        t = (int)now();
+        ui_beat = t = (int)now();
         if (to_show) { to_show = 0; screen_push(); wake(is_shown); }
         if (stage == OPENING) {
             if (CANON_SHOWS == ML_DIALOG) { CancelDateTimer(); stage = OPEN; asked = t; }
-            else if (t - began >= 300) { closing.no_dialog++; break; }
+            else if (t - asked >= 500) { closing.no_dialog++; break; }
         } else {
             if (t - asked > 2000) { SetGUIRequestMode(ML_DIALOG); asked = t; }
             if (CANON_SHOWS == ML_DIALOG) other = 0;
@@ -204,7 +215,7 @@ static void ui_task(void *why)
         else if (take_semaphore(page_is, 30) == 0) { look(); give_semaphore(page_is); take_semaphore(ui_wakes, 30); }
     }
     t = (int)now();
-    stage = LEAVING; want_close = stopping = 1; to_show = 0;
+    stage = LEAVING; want_close = stopping = d_enough = 1; to_show = 0;
     wake(is_shown);
     if (running == MAKE) { wake(maker_wakes); if (take_semaphore(maker_gone, by_shutter ? 60 : 200)) late++; }      /* 1: Canon's memory */
     if (given_back) { rgba_buffer_clear(); ml_refresh_display_needed = 1; dialog_off(); }   /* we hung, and the button task has done it */
@@ -212,7 +223,7 @@ static void ui_task(void *why)
     else { dialog_off(); screen_end(); }
     grace_from = (int)now();
     closing.times++; closing.by_shutter_ += by_shutter; closing.last = grace_from - t; closing.most = MAX(closing.most, closing.last);
-    held = 0; stage = GRACE;
+    held = d_enough = 0; stage = GRACE;
     if (menu_after) { menu_after = 0; gui_open_menu(); }
 }
 
@@ -221,8 +232,8 @@ void cam_menu(void) { menu_after = 1; }
 int open_up(int why)
 {
     if (stage != CLOSED) return 0;
-    want_close = by_shutter = given_back = menu_after = held = trash_ms = asks = 0;
-    beat = opened_ms = made_ms = (int)now();
+    want_close = by_shutter = given_back = menu_after = held = trash_ms = asks = d_enough = 0;
+    beat = ui_beat = opened_ms = made_ms = (int)now();
     stage = OPENING;
     if (task_create("fb_ui", 0x1a, 0x4000, ui_task, (void *)why)) return 1;
     stage = CLOSED;
@@ -291,8 +302,8 @@ static unsigned int key_hook(unsigned int ctx)
         return 1;
     }
     if (stage == GRACE) return 1;
-    if (t - beat > 6000) {              /* our task hangs. Canon gets its picture and its buttons back */
-        if (!given_back) { given_back = 1; closing.hung++; r_refresh_hold = 0; menu_redraw_blocked = 0; r_menu_draw_end(); }
+    if (t - beat > 6000 || t - ui_beat > 6000) {        /* one of our tasks hangs. Canon gets its picture and its buttons back */
+        if (!given_back) { given_back = 1; leave(0); closing.hung++; r_refresh_hold = 0; menu_redraw_blocked = 0; rgba_buffer_clear(); r_menu_draw_end(); }
         return 1;
     }
     if (k == TRASH) { leave(0); return 0; }

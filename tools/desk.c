@@ -84,6 +84,7 @@ int cam_lends(void) { return lends; }
 uint32_t *screen(int *pitch, int *w, int *h) { *pitch = page.pitch; *w = page.w; *h = page.h; return seen_px; }
 void cam_about(void) { say("  on a computer"); }
 void cam_menu(void) { }
+void screen_shown(void) { }
 void show(int from, int to) { shows++; memcpy(seen_px + from * page.pitch, page.px + from * page.pitch, (size_t)((to - from) * page.pitch) * 4); }
 
 /* ---- */

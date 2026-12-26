@@ -14,6 +14,15 @@
 static int limit(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 
 canvas page;
+volatile int d_enough;
+void (*d_rest)(void);
+
+int d_go_on(int dots)
+{
+    static int work;
+    if ((work += dots) > 30000) { work = 0; if (d_rest) d_rest(); }
+    return !d_enough;
+}
 
 void d_page(uint32_t *px, int pitch, int w, int h) { page.px = px; page.pitch = pitch; page.w = w; page.h = h; }
 int  d_dots(int u) { return (u * page.w + PAGE_W / 2) >> 10; }
@@ -134,7 +143,7 @@ void path_rows(int w, int h, path_row *fn, void *ctx)
     y0 = MAX(top >> 4, 0); y1 = MIN((low + 15) >> 4, h);
     if (!wide) return;
     rows = MAX(CELLS / (wide + 2), 1);
-    for (y = y0; y < y1; y += rows) {
+    for (y = y0; y < y1 && d_go_on(edges * 16); y += rows) {
         const int upto = MIN(y + rows, y1);
         memset(cell, 0, sizeof cell);
         for (i = 0; i < edges; i++) {
@@ -151,6 +160,7 @@ void path_rows(int w, int h, path_row *fn, void *ctx)
             const int16_t *c = cell + (r - y) * (wide + 2); int sum = 0;
             for (i = 0; i < wide; i++) { int v = sum += c[i]; if (v < 0) v = -v; cover[i] = (uint8_t)((MIN(v, FULL) * 255 + FULL / 2) / FULL); }
             fn(ctx, r, x0, wide, cover);
+            if (!d_go_on(2 * wide)) break;
         }
     }
     edges = 0;
@@ -229,14 +239,14 @@ void d_center(int x, int y, int size, uint32_t rgb, const char *s) { d_text(x - 
 void d_clear(void)
 {
     int y, x;
-    for (y = 0; y < page.h; y++) { uint32_t *o = page.px + y * page.pitch; for (x = 0; x < page.w; x++) o[x] = 0xFF000000u; }
+    for (y = 0; y < page.h && d_go_on(page.w); y++) { uint32_t *o = page.px + y * page.pitch; for (x = 0; x < page.w; x++) o[x] = 0xFF000000u; }
 }
 
 void d_fill(int x, int y, int w, int h, uint32_t rgb)
 {
     const int x1 = MIN(d_dots(x + w), page.w), y1 = MIN(d_dots(y + h), page.h); int i;
     x = MAX(d_dots(x), 0);
-    for (y = MAX(d_dots(y), 0); y < y1; y++) { uint32_t *o = page.px + y * page.pitch; for (i = x; i < x1; i++) o[i] = rgb | 0xFF000000u; }
+    for (y = MAX(d_dots(y), 0); y < y1 && d_go_on(x1 - x); y++) { uint32_t *o = page.px + y * page.pitch; for (i = x; i < x1; i++) o[i] = rgb | 0xFF000000u; }
 }
 
 void d_box(int x, int y, int w, int h, int r, uint32_t rgb)
@@ -316,21 +326,21 @@ void d_image(int x, int y, const image *p)
 {
     int i; const int x0 = d_dots(x), y0 = d_dots(y), a = MAX(-x0, 0), n = MIN(p->w, page.w - x0) - a;
     if (!p->px || n <= 0) return;
-    for (i = MAX(-y0, 0); i < p->h && y0 + i < page.h; i++) memcpy(page.px + (y0 + i) * page.pitch + x0 + a, p->px + i * p->w + a, (size_t)n * 4);
+    for (i = MAX(-y0, 0); i < p->h && y0 + i < page.h && d_go_on(n); i++) memcpy(page.px + (y0 + i) * page.pitch + x0 + a, p->px + i * p->w + a, (size_t)n * 4);
 }
 
 void d_image_in(int x, int y, int w, int h, const image *p)
 {
     const int x0 = d_dots(x), y0 = d_dots(y), wide = d_dots(w), high = d_dots(h), dx = MAX((wide - p->w) / 2, 0), dy = MAX((high - p->h) / 2, 0), n = MIN(MIN(p->w, wide), page.w - x0 - dx); int i;
     if (!p->px || x0 < 0 || n <= 0) return;
-    for (i = 0; i < p->h && i < high; i++) if (y0 + dy + i >= 0 && y0 + dy + i < page.h) memcpy(page.px + (y0 + dy + i) * page.pitch + x0 + dx, p->px + i * p->w, (size_t)n * 4);
+    for (i = 0; i < p->h && i < high && d_go_on(n); i++) if (y0 + dy + i >= 0 && y0 + dy + i < page.h) memcpy(page.px + (y0 + dy + i) * page.pitch + x0 + dx, p->px + i * p->w, (size_t)n * 4);
 }
 
 void d_image_over(int x, int y, const image *p, int dim)
 {
     int i, k; const int x0 = d_dots(x), y0 = d_dots(y), end = MIN(p->w, page.w - x0);
     if (!p->px) return;
-    for (i = MAX(-y0, 0); i < p->h && y0 + i < page.h; i++) {
+    for (i = MAX(-y0, 0); i < p->h && y0 + i < page.h && d_go_on(2 * p->w); i++) {
         const uint32_t *s = p->px + i * p->w; uint32_t *o = page.px + (y0 + i) * page.pitch + x0;
         for (k = MAX(-x0, 0); k < end; k++) {
             uint32_t v = s[k], a = v >> 24, under = o[k];
@@ -347,7 +357,7 @@ void d_veil(int x, int y, int w, int h, uint32_t rgb, int much)
 {
     const int x1 = MIN(d_dots(x) + d_dots(w), page.w), y1 = MIN(d_dots(y) + d_dots(h), page.h); int i;
     x = MAX(d_dots(x), 0);
-    for (y = MAX(d_dots(y), 0); y < y1; y++) { uint32_t *o = page.px + y * page.pitch; for (i = x; i < x1; i++) o[i] = mix(o[i], rgb, (uint32_t)much); }
+    for (y = MAX(d_dots(y), 0); y < y1 && d_go_on(2 * (x1 - x)); y++) { uint32_t *o = page.px + y * page.pitch; for (i = x; i < x1; i++) o[i] = mix(o[i], rgb, (uint32_t)much); }
 }
 
 /* ---------------------------------------------------------------- film */
@@ -360,7 +370,7 @@ static uint32_t between(uint32_t a, uint32_t b, int t, int n) { return mix(a, b,
 void d_film(int x, int y, int w, int h, int kind, int slot, int holes)
 {
     const uint32_t *c = base[kind < 0 || kind > 4 ? 0 : kind]; const int x0 = d_dots(x), x1 = MIN(d_dots(x + w), page.w), y0 = d_dots(y), rows = d_dots(h), dark = d_dots(slot); int i, k;
-    for (i = 0; i < rows && y0 + i < page.h; i++) {
+    for (i = 0; i < rows && y0 + i < page.h && d_go_on(x1 - x0 + 4 * dark); i++) {
         const int t = i * 1000 / rows; const uint32_t v = t < 180 ? between(c[1], c[0], t, 180) : t < 550 ? between(c[0], c[1], t - 180, 370) : between(c[1], c[2], t - 550, 450); uint32_t *o = page.px + (y0 + i) * page.pitch;
         if (y0 + i < 0) continue;
         for (k = MAX(x0, 0); k < x1; k++) o[k] = v;
@@ -410,7 +420,7 @@ void d_image_rows(int x, int y, int w, int h, const image *p, int from, int to)
 {
     const int x0 = d_dots(x) + MAX((d_dots(w) - p->w) / 2, 0), top = d_dots(y) + MAX((d_dots(h) - p->h) / 2, 0), n = MIN(p->w, page.w - x0); int i;
     if (!p->px || n <= 0) return;
-    for (i = MAX(from - top, 0); i < p->h && top + i < MIN(to, page.h); i++) if (top + i >= 0) memcpy(page.px + (top + i) * page.pitch + x0, p->px + i * p->w, (size_t)n * 4);
+    for (i = MAX(from - top, 0); i < p->h && top + i < MIN(to, page.h) && d_go_on(n); i++) if (top + i >= 0) memcpy(page.px + (top + i) * page.pitch + x0, p->px + i * p->w, (size_t)n * 4);
 }
 
 /* In red light, from line on downward, further down darker. line, soft: units from the top of the box;
@@ -418,7 +428,7 @@ void d_image_rows(int x, int y, int w, int h, const image *p, int from, int to)
 void d_red_rows(int x, int y, int w, int h, int line, int soft, int much, int from, int to)
 {
     const int x0 = MAX(d_dots(x), 0), x1 = MIN(d_dots(x + w), page.w), top = d_dots(y), high = d_dots(h), at = line < 0 ? -(1 << 20) : d_dots(line), blur = MAX(d_dots(soft), 1); int i, k;
-    for (i = MAX(from, MAX(top, 0)); i < MIN(MIN(to, top + high), page.h); i++) {
+    for (i = MAX(from, MAX(top, 0)); i < MIN(MIN(to, top + high), page.h) && d_go_on(5 * (x1 - x0)); i++) {
         const int in = i - top - at; uint32_t *o = page.px + i * page.pitch; uint32_t part, light;
         if (in <= -blur) continue;
         part = in >= blur ? 256 : (uint32_t)((in + blur) * 128 / blur);        /* how much of it is red already */
@@ -439,7 +449,7 @@ void d_glow(int cx, int cy, uint32_t a, uint32_t b, uint32_t c)
 {
     /* every fourth dot across and down is worked out; it changes that slowly */
     uint32_t way[1024 / 4 + 2]; int y, x, i;
-    for (y = 0; y < page.h; y++) {
+    for (y = 0; y < page.h && d_go_on(2 * page.w); y++) {
         uint32_t *o = page.px + y * page.pitch;
         if (y & 3) { memcpy(o, o - page.pitch, (size_t)page.w * 4); continue; }
         for (i = 0; i <= page.w / 4; i++) {

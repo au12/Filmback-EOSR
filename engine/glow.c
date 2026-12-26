@@ -91,7 +91,8 @@ static int ring_weights(uint16_t ring[FAR + 1][FAR + 1], int radius)
 /* map comes in as the picture's light, FB_GLOW_W x FB_GLOW_H, each byte made
  * by fb_glow_cell(). It goes out as the light that comes back: 0 for none,
  * else see fb_glow_line(). gain: the picture's brightness in 1/4096ths. room:
- * memory to work in, FB_GLOW_ROOM bytes. Returns 0 if nothing glows. */
+ * memory to work in, FB_GLOW_ROOM bytes. Returns 0 if nothing glows, or if fb_tick()
+ * says that it is to stop: whoever has called this asks that, too. */
 int fb_glow_make(const fb_tables *t, uint8_t *map, uint32_t gain, void *room)
 {
     room1 *a = room; room2 *b = (room2 *)(void *)((uint8_t *)room + ((sizeof(room1) + 63) & ~63u)); int x, y, i, j, n, nlamps = 0, any = 0, reach, radius = t->hal_radius;
@@ -113,6 +114,7 @@ int fb_glow_make(const fb_tables *t, uint8_t *map, uint32_t gain, void *room)
         if (LEVEL(m) >= 156) a->wide[at] += 4096;
     }
     soften(a->far, W4, H4, 1700); soften(a->wide, W4, H4, 600);
+    if (fb_tick && fb_tick()) return 0;
     for (i = 0; i < W4 * H4; i++) {
         uint32_t dark = (uint32_t)FB_CLAMP(1499 - 451 - (int)(a->far[i] >> 8), 0, 410);     /* 2.2 to 4.2 stops below the sensor's limit */
         a->alone[i] = (uint16_t)(dark * 4546u / FB_MAX(a->wide[i], 7281u));                 /* 256 up to a ninth of light, then less */
@@ -120,7 +122,7 @@ int fb_glow_make(const fb_tables *t, uint8_t *map, uint32_t gain, void *room)
 
     /* ---- the lights */
     memset(a->near, 0, sizeof a->near); memset(a->far, 0, sizeof a->far);
-    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+    for (y = 0; y < H; y++) { if (fb_tick && !(y & 31) && fb_tick()) return 0; for (x = 0; x < W; x++) {
         const uint8_t *m = map + y * W + x; int e = LEVEL(*m), p = 0; uint32_t l = ((b->light[*m] >> 4) * (gain >> 4)) >> 12;     /* 256: green clips */
         if (*m >= 224) p = 256;
         else if (e > 126 && x > 1 && x < W - 2 && y > 1 && y < H - 2) {
@@ -143,16 +145,19 @@ int fb_glow_make(const fb_tables *t, uint8_t *map, uint32_t gain, void *room)
             l -= q->light;
         }
         a->near[(y >> 1) * W2 + (x >> 1)] += l * 4;                 /* four to a cell */
-    }
+    } }
     if (!any) return 0;
 
     /* ---- the soft part: near by for everything large, far out for all of it.
      *      radius is in 1/16ths of a fine cell, and so is each number of cells */
     v = (uint32_t)(radius * radius);
+    if (fb_tick && fb_tick()) return 0;
     soften(a->near, W2, H2, v * 28 / 100);                          /* 1.05 times the radius */
+    if (fb_tick && fb_tick()) return 0;
     soften(a->far, W4, H4, v * 23 / 100);                           /* 1.9 times */
     memcpy(a->wide, a->far, sizeof a->far);
     soften(a->wide, W4, H4, v * 61 / 100);                          /* 3.7 times */
+    if (fb_tick && fb_tick()) return 0;
     for (y = 0; y < H2; y++) for (x = 0; x < W2; x++) {
         int x0 = x >> 1, y0 = y >> 1, x1 = FB_CLAMP(x0 + (x & 1 ? 1 : -1), 0, W4 - 1), y1 = FB_CLAMP(y0 + (y & 1 ? 1 : -1), 0, H4 - 1);
         const uint32_t *f = a->far, *w = a->wide;
@@ -176,6 +181,7 @@ int fb_glow_make(const fb_tables *t, uint8_t *map, uint32_t gain, void *room)
             }
         }
         if (y < 0) continue;
+        if (fb_tick && !(y & 31) && fb_tick()) return 0;
         row = b->row[y % (2 * reach + 1)]; out = map + y * W;
         up = a->near + (y >> 1) * W2; down = a->near + FB_CLAMP((y >> 1) + (y & 1 ? 1 : -1), 0, H2 - 1) * W2;
         for (x = 0; x < W; x++) {

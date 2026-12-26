@@ -51,7 +51,7 @@ int want_trouble(uint32_t key)
 
 static void bad_photo(uint32_t key, int why)
 {
-    if (want_trouble(key) || why == FB_STOPPED) return;
+    if (want_trouble(key) || why == FB_STOPPED || stopping) return;
     if (troubles == COUNT(trouble)) { memmove(trouble, trouble + 1, sizeof trouble - sizeof trouble[0]); troubles--; }
     trouble[troubles].key = key; trouble[troubles].why = why; troubles++;
     if (key != A_SAMPLE) { char n[12]; photo_tag(key, n); note("no picture of %s: %s", n, fb_error(why)); }
@@ -106,7 +106,7 @@ void looks_change(void) { cache_drop(A_PICTURE); news++; }
 int maker_tick(void)
 {
     static uint32_t rested;
-    if (now() - rested >= 40) { rest(2); rested = now(); }
+    if (now() - rested >= 25) { rest(2); rested = now(); }
     return stopping;
 }
 
@@ -125,6 +125,7 @@ void files_start(void *ctx, fb_job *j)
 {
     files *f = ctx; const int which = j->file == FB_FILE_PRINT, h = which ? f->print : f->raw; const uint32_t t = now();
     j->got = -1; j->busy = 0;
+    if (stopping) return;
     if (f->at[which] != j->off && !f_seek(h, j->off)) return;
     j->got = j->write ? f_write(h, j->buf, j->len) : f_read(h, j->buf, j->len);
     f->at[which] = j->off + (uint32_t)MAX(j->got, 0);
@@ -138,7 +139,7 @@ static int from_pack(uint32_t at, void *to, uint32_t n)
 {
     static int f; int ok;
     if (!to) { if (f) f_close(f); f = 0; return 1; }        /* it stays open as long as Filmback does */
-    if (!f && !(f = f_open(PACK))) return 0;
+    if (stopping || !pack.magic || (!f && !(f = f_open(PACK)))) return 0;
     ok = f_seek(f, at) && f_read(f, to, n) == (int)n;
     return ok;
 }
@@ -176,7 +177,7 @@ int film_tables(int i, fb_tables **to)
     }
     if (p) { *to = (fb_tables *)(void *)p; return FB_OK; }
     if (!(p = cache_new(&t, sizeof(fb_tables)))) return FB_E_MEMORY;
-    if (film[i].packed >= 0) rc = from_pack(pack.tables_at + (uint32_t)film[i].packed * pack.table_size, p, pack.table_size) ? FB_OK : FB_E_READ;
+    if (film[i].packed >= 0 && from_pack(pack.tables_at + (uint32_t)film[i].packed * pack.table_size, p, pack.table_size)) rc = FB_OK;
     else {
         static fb_film f;
         rc = film_read(film[i].file, &f, (char *)room_mem);
@@ -231,10 +232,10 @@ void proofs_save(void)
 {
     const thing t = proofs_thing(proofs_new); const uint8_t *p = proofs_new ? cache_find(&t) : NULL; char path[PATH];
     proofs_new = 0;
-    if (!p) return;
+    if (!p || stopping) return;
     proofs_file(t.key, path);
     f_folder(OUR "/PROOFS");
-    if (!file_write(path, p, A_PAGE * PROOF)) note("%s could not be saved", path);
+    if (!file_write(path, p, A_PAGE * PROOF) && !stopping) note("%s could not be saved", path);
 }
 
 /* The one roll that a photo is on, and its place there. */
@@ -286,6 +287,7 @@ static int unpack(uint32_t key, int step, const thing *piece, uint8_t *to, proof
     }
     if (proof) { neg[n].w = PROOF_STEP; neg[n].dots = (fb_dot *)(void *)((uint8_t *)proof + 512); n++; }
     photo_path(key, path);
+    if (stopping) return FB_STOPPED;
     if (!(f.raw = f_open(path))) return FB_E_READ;
     w.mem = work_mem; w.len = work_len;
     rc = fb_negative(&w, &io, &raw, neg, n, &seen);
@@ -507,7 +509,7 @@ void maker_begin(void *mem, uint32_t size)
 void maker_end(int hurry)
 {
     unsigned was;
-    if (!hurry && proofs_new) proofs_save();
+    if (!hurry && proofs_new) { stopping = 0; proofs_save(); stopping = 1; }
     from_pack(0, NULL, 0);
     was = lock();
     wants = 0; photos = 0; photo = NULL; asked = 0;

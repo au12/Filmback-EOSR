@@ -19,6 +19,7 @@
 static struct { uint32_t magic, count, check, is[MARKS]; } box;
 static int loaded;
 static volatile int unsaved;
+static uint32_t failed;                 /* when saving went wrong the last time; 0: it didn't */
 
 static uint32_t find(uint32_t key)
 {
@@ -32,8 +33,10 @@ void marks_load(void)
 {
     int n;
     if (loaded) return;
-    loaded = 1;
     n = file_read(FILE_IS, &box, sizeof box);
+    if (n < 0 && !stopping && f_size(FILE_IS) >= 0) n = file_read(FILE_IS, &box, sizeof box);  /* it is there, and wouldn't open */
+    if (n < 0 && (stopping || f_size(FILE_IS) >= 0)) { box.count = 0; return; }     /* later, then. Nothing is saved over what isn't known */
+    loaded = 1;
     if (n >= 12 && box.magic == MAGIC && box.count <= MARKS && n == (int)(12 + box.count * 4) && crc32(box.is, box.count * 4) == box.check) return;
     if (n >= 0) note("MARKS.DAT is damaged");
     box.count = 0;
@@ -54,7 +57,7 @@ void mark_set(uint32_t key, int ev, int out, int printed)
     unsaved = 1; ring();
 }
 
-int marks_unsaved(void) { return unsaved; }
+int marks_unsaved(void) { return unsaved && loaded && (!failed || now() - failed > 5000); }
 
 /* Without those that say nothing, and those whose photo has been deleted. */
 void marks_save(void)
@@ -70,5 +73,9 @@ void marks_save(void)
     box.count = k; box.magic = MAGIC;
     unlock(was);
     box.check = crc32(box.is, k * 4);
-    if (!file_write(FILE_IS, &box, 12 + k * 4)) { unsaved = 1; note("the marks could not be saved"); }
+    if (file_write(FILE_IS, &box, 12 + k * 4)) { failed = 0; return; }
+    unsaved = 1;
+    if (stopping) return;
+    if (!failed) note("the marks could not be saved");
+    failed = now() | 1;
 }

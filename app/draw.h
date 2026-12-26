@@ -24,6 +24,9 @@ typedef struct { uint32_t *px; int pitch, w, h; } canvas;       /* 0xFFRRGGBB; p
 extern canvas page;
 void d_page(uint32_t *px, int pitch, int w, int h);     /* what comes next goes there */
 int  d_dots(int units);                                 /* so many dots         */
+extern volatile int d_enough;           /* 1: nobody is going to see this page any more. Whatever draws comes back at once */
+extern void (*d_rest)(void);            /* called every few milliseconds while something is drawn; or NULL */
+int  d_go_on(int dots);                 /* so many more have been drawn. 0: nobody is going to see them */
 
 /* ---- the colors that are always the same */
 #define WHITE  0xF7F4EE                 /* letters */

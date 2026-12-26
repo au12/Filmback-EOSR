@@ -2,6 +2,8 @@
 #
 #     make host       the programs for the computer
 #     make camera     the module for the camera, build/filmback.mo
+#     make card       what goes into the folder FILMBACK on the card
+#     make vr         the virtual EOS R, and that module linked for it
 #     make test       everything that can be tested without a camera
 #
 # Needs gcc, arm-none-eabi-gcc, arm-linux-gnueabihf-gcc, qemu-arm and python3; the
@@ -24,7 +26,7 @@ APPH    := $(wildcard app/*.h)
 DRAW    := app/can.c app/draw.c app/letters.c app/lib.c
 VER     := -DVERSION='"$(shell cat VERSION)"'
 
-.PHONY: all host camera test clean
+.PHONY: all host camera card raws vr test clean
 all: host
 
 $(B)/%/: ; @mkdir -p $@
@@ -51,6 +53,22 @@ $(B)/mkpack: tools/mkpack.c $(DRAW) $(APPH) $(ENGINE) $(ENGH) VERSION | $(B)/obj
 # an EOS R raw from any picture, for the tests and the screenshots
 $(B)/mkcr3: tools/mkcr3.c | $(B)/obj/
 	$(HOSTCC) -O3 -fopenmp -o $@ tools/mkcr3.c -lm
+
+# ---- what goes into FILMBACK on the card
+FILMS   := $(wildcard films/*.FLM) films/ORDER.TXT
+card: $(B)/card/FILMBACK/FILMS.PAK $(B)/card/FILMBACK/SAMPLE.NEG
+$(B)/card/FILMBACK/FILMS.PAK: $(B)/mkpack $(FILMS)
+	@rm -rf $(B)/card/FILMBACK/FILMS; mkdir -p $(B)/card/FILMBACK/FILMS $(B)/card/DCIM
+	cp $(FILMS) $(B)/card/FILMBACK/FILMS/
+	$(B)/mkpack films $@
+$(B)/sample.CR3: docs/photos/cat.jpg $(B)/mkcr3
+	$(PY) -c "from PIL import Image; Image.open('$<').convert('RGB').save('$(B)/sample.ppm')"
+	$(B)/mkcr3 $(B)/sample.ppm $@ --size 2100 1400
+$(B)/card/FILMBACK/SAMPLE.NEG: $(B)/sample.CR3 $(B)/mkpack
+	@mkdir -p $(@D)
+	$(B)/mkpack --sample $< $@
+raws: $(B)/mkcr3 | $(B)/raws/
+	$(PY) tests/raws.py $(B)/raws
 
 # ---- the module. ML is where the source of Magic Lantern is: of its files only headers are used.
 ML      ?= ../magiclantern-eosr
@@ -85,6 +103,20 @@ $(B)/filmback.mo: $(CAMOBJ)
 	$(ARM)objcopy -w --keep-global-symbol='__module_*' $(CAM)/all.o $(CAM)/one.o
 	$(ARM)strip --strip-debug --strip-unneeded --discard-all -o $@ $(CAM)/one.o
 camera: $(B)/filmback.mo
+
+# ---- the virtual EOS R: the module as it is on the card, linked by Magic Lantern's own linker.
+# Needs a built Magic Lantern in ML.
+SYM     := $(ML)/platform/R.180/build/R_180.sym
+TCCX    := $(ML)/platform/R.180/build/tcc/libtccx.o
+VRH     := vr/vr.h vr/cpu.h
+$(B)/vr/link: vr/link.c | $(B)/vr/
+	$(ARM)gcc -march=armv5te -O1 -w -I$(ML)/tcc -Wl,-Ttext-segment=0x10000000 -o $@ $< $(TCCX) --specs=rdimon.specs -lc -lrdimon -lm
+$(B)/vr/filmback.nm: $(B)/filmback.mo $(B)/vr/link vr/names.py
+	qemu-arm -B 0x100000000 -cpu cortex-a9 $(B)/vr/link $(SYM) $(B)/vr/filmback $(B)/filmback.mo | tail -1
+	$(PY) vr/names.py $(CAM)/one.o $(B)/vr/filmback > $@.new && mv $@.new $@
+$(B)/vr/vr: vr/main.c vr/os.c vr/canon.c vr/card.c vr/cpu.c $(VRH) | $(B)/vr/
+	gcc -O3 -g -std=gnu11 -Wall -Wextra -DSYM='"$(abspath $(SYM))"' -o $@ $(filter %.c,$^) -lm
+vr: $(B)/vr/vr $(B)/vr/filmback.nm
 
 test: $(B)/fbdev $(B)/fbdev-san $(B)/fbdev-arm $(B)/armtest
 	qemu-arm $(B)/armtest 20000
