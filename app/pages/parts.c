@@ -34,6 +34,12 @@ const char *trouble_word(uint32_t key)
     }
 }
 
+int not_yet(void)
+{
+    const int is = cam_lends();
+    return is < 0 ? -1 : !is && now() - ui_since > 1500;
+}
+
 /* A photo in its frame. A portrait stands upright in the dark. */
 int photo_at(int x, int y, int w, int h, uint32_t key, int film_is, int ev)
 {

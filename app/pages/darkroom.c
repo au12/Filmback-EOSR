@@ -19,7 +19,7 @@ enum { STOP = 1, GO_ON, SEE, ALL_OF_IT = ONLY_TOUCH + 1 };
 #define PW 702
 #define PH 468
 
-static int asking, dark, started, line; /* line: how far the print on the screen is, in units of the paper */
+static int asking, dark, started, waiting, line; /* line: how far the print on the screen is, in units of the paper */
 static uint32_t shown;                  /* the photo on the screen        */
 
 static void enter(void) { asking = dark = 0; line = -1; ui_at = STOP; }
@@ -28,6 +28,7 @@ void darkroom_go(int number, uint32_t one)
 {
     lab_roll = number; lab_one = one;
     lab.result = -1; lab.stop = 0; started = 1;
+    lab.frame = lab.frames = lab.total = lab.done = lab.prints = lab.failed = lab.row = lab.rows = 0; lab.key = 0;
     maker_do(DO_DEVELOP);
     ui_only(&darkroom);
 }
@@ -74,6 +75,12 @@ static void paper(int from, int to)
 static void right_side(void)
 {
     char t[40]; const int X = 812; int k, n;
+    if (!lab.on && lab.result < 0) {    /* it hasn't begun: usually for a moment only */
+        const int why = not_yet();
+        if (why) text_lines(X, 132, 32, 36, WHITE, why < 0 ? "No memory\nto spare.\nSwitch the\ncamera off\nand on." : "The camera\nis still saving\nyour photos.\nThen it begins.");
+        button_in(STOP, X, 446, 178, 88, "Stop", 0x43110C);
+        return;
+    }
     if (working() || lab.result < 0) {
         put(t, sizeof t, "%d", lab.frame ? lab.frame : 1); k = d_text(X - 3, 132, len(t) > 2 ? 104 : 152, WHITE, t);
         put(t, sizeof t, "/%d", lab.frames); if (lab.frames) d_text(k + 4, 132, 56, SOFT, t);
@@ -127,7 +134,13 @@ static void draw(void)
 /* The print comes up: only the rows that have changed are drawn. */
 static int round_(void)
 {
-    int to, from;
+    int to, from; const int why = not_yet();
+    if (started && !working() && lab.result == FB_OK && !lab.total) {       /* nothing was waiting after all */
+        started = 0;
+        if (ui_by_itself) ui_leave(); else ui_only(&home);
+        return 0;
+    }
+    if (why != waiting) { waiting = why; return 1; }
     if (dark || !working() || !shown || shown != lab.key || line < 0) return 0;
     to = line_now();
     if (to - line < 12) return to < line;
@@ -143,7 +156,8 @@ static void act(int id)
     case STOP:
         if (dark) { dark = 0; return; }
         if (!working()) { act(SEE); return; }
-        if (asking) { lab.stop = 1; asking = 0; } else { asking = 1; ui_at = GO_ON; }
+        if (!lab.on) { maker_undo(DO_DEVELOP); st.set.at_work = 0; changed(); ui_only(&home); }     /* it hadn't begun */
+        else if (asking) { lab.stop = 1; asking = 0; } else { asking = 1; ui_at = GO_ON; }
         break;
     case GO_ON: asking = 0; ui_at = STOP; break;
     case ALL_OF_IT: dark = !dark; break;

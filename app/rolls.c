@@ -96,10 +96,31 @@ int photo_after(uint32_t key)
     return a;
 }
 
+static uint32_t by_camera(void) { return KEY(cam_folder(), cam_number()); }
+
 uint32_t photo_newest(void)
 {
-    const uint32_t by_camera = KEY(cam_folder(), cam_number()), by_card = photos ? BARE(photo[photos - 1]) : 0;
-    return MAX(by_camera, by_card);
+    const uint32_t a = by_camera(), b = photos ? BARE(photo[photos - 1]) : 0;
+    return MAX(a, b);
+}
+
+/* What the camera counted while Filmback wasn't there to look. It counts for all cards, so
+ * this can be too many; the next look at the card puts it right. */
+void rolls_start(void)
+{
+    int n = cam_number() - NUMBER(st.set.last);
+    if (n < 0) n += 9999;               /* 9999 is followed by 1 */
+    taken = st.set.last && n <= 200 ? n : 0;
+}
+
+static void looked_at(uint32_t last) { if (st.set.last != last) { st.set.last = last; changed(); } }
+
+int frame_now(int *of)
+{
+    roll r; int n;
+    if (!roll_get(0, &r)) return 0;
+    n = r.frames + taken; *of = r.length;
+    return r.length && n > r.length ? (n - 1) % r.length + 1 : n;       /* after a full roll comes one with the same film */
 }
 
 int roll_photos(const roll *r, int *first)
@@ -140,7 +161,7 @@ static void settle(void)
 
 void rolls_look(uint32_t *list, uint32_t *room)
 {
-    const int before = taken; const uint32_t t = now(); int i; look l; roll r; unsigned was;
+    const int before = taken; const uint32_t t = now(), last = by_camera(); int i; look l; roll r; unsigned was;
     memset(&l, 0, sizeof l);
     l.list = list; l.mark = marks_are = (uint16_t *)(void *)(list + PHOTOS); l.jpeg = room; l.since = roll_get(0, &r) ? r.from : ~0u;
     folders = prefixes = 0;
@@ -160,6 +181,7 @@ void rolls_look(uint32_t *list, uint32_t *room)
     for (i = jpeg_only = 0; i < l.jpegs; i++) jpeg_only += !photos || l.jpeg[i] > BARE(photo[photos - 1]);
     if (photos) copy(st.set.prefix, prefix[photo[photos - 1] >> 24], 5);
     st.looked = (uint16_t)photos;
+    looked_at(last);
     settle();
     looks++; news++;
     if (looks == 1 || st.set.detail) note("%d raws in %d folders, %d ms; %d taken since the last look", photos, folders, (int)(now() - t), before);
@@ -170,9 +192,10 @@ void rolls_look(uint32_t *list, uint32_t *room)
 
 static const char *folder_name(int n)
 {
-    static char made_up[9]; int i;
+    static char made_up[9]; char letters[5]; int i;
     for (i = 0; i < folders; i++) if (folder[i].number == n) return folder[i].name;
-    put(made_up, sizeof made_up, "%dEOS_R", n);
+    cam_names(made_up, letters);        /* the card hasn't been read yet */
+    if (digits(made_up, 3) != n) put(made_up, sizeof made_up, "%dEOS_R", n);
     return made_up;
 }
 
@@ -190,6 +213,20 @@ void photo_path(uint32_t key, char *out)
     char n[9];
     photo_name(key, n);
     put(out, PATH, PHOTOS_IN "/%s/%s.CR3", folder_name(FOLDER(key)), n);
+}
+
+void newest_look(void)
+{
+    const uint32_t key = by_camera(); char is[9], letters[5], path[PATH]; int i, raw = 0, jpeg = 0;
+    cam_names(is, letters);
+    for (i = 0; i < 2 && letters[0] && !raw && !jpeg; i++) {
+        if (i) letters[0] = '_';        /* that is what it is in Adobe RGB */
+        put(path, sizeof path, PHOTOS_IN "/%s/%s%04d.CR3", folder_name(FOLDER(key)), letters, NUMBER(key));
+        raw = f_size(path) > 0;
+        copy(path + len(path) - 4, ".JPG", 5);
+        jpeg = !raw && f_size(path) > 0;
+    }
+    if (raw) jpeg_only = 0; else if (jpeg) jpeg_only = MAX(jpeg_only, 1);
 }
 
 /* A roll's own folder. Its name is not one the camera takes for its own, so the
@@ -232,6 +269,7 @@ int roll_load(const char *file, int length)
     if (roll_get(0, &r) && !frames_of(&r)) {        /* nothing on it yet: another film for the same roll */
         film_in(&r, file); r.length = (uint8_t)length; r.from = photo_newest(); r.day = (uint16_t)cam_today();
         roll_put(&r);
+        looked_at(by_camera());
         return r.number;
     }
     roll_end();
@@ -239,7 +277,7 @@ int roll_load(const char *file, int length)
     r.is = ROLL_LOADED; r.length = (uint8_t)length; r.from = photo_newest(); r.day = (uint16_t)cam_today();
     film_in(&r, file);
     if (!roll_add(&r)) { note("too many rolls wait"); return 0; }
-    taken = 0;
+    taken = 0; looked_at(by_camera());
     note("roll %d: %s, %d frames, after %d-%04d", r.number, r.file, r.length, FOLDER(r.from), NUMBER(r.from));
     return r.number;
 }

@@ -14,7 +14,7 @@
  *     draw.c      letters, boxes, film, pictures
  *     can.c       film cartridges
  *     ui.c        pages, buttons, touch
- *     pages/      one file for each page
+ *     pages/      one file for each page, and start.c, the picture before the first one
  *     report.c    the log, and the report for finding faults
  *
  * Two tasks. One draws and answers buttons and never waits for the card. The other,
@@ -89,13 +89,13 @@ typedef struct {
     uint8_t no_picture;                 /* 1: no start picture            */
     uint8_t length;                     /* the last roll's                */
     uint8_t sharp;                      /* 1: pages with 1024 x 682 dots; see ml/ */
-    uint8_t at_work;                    /* a roll is being developed. Still 1 after a start: it was cut off */
+    uint8_t at_work;                    /* 1: a roll is being developed. Still 1 after switching on: it was cut off. 2: a photo came first, it goes on */
     uint8_t cut;                        /* how many times in a row that happened */
     uint8_t stayed;                     /* most minutes developed in one go without falling asleep */
     uint8_t fault;                      /* the last photo that couldn't be developed: why ... */
     uint8_t detail;                     /* 1: a detailed log              */
     uint32_t fault_key;                 /* ... and which                  */
-    uint32_t half;                      /* the print of this photo was cut off */
+    uint32_t last;                      /* the last photo when the card was looked at, as the camera counts */
     uint16_t ms[2];                     /* what a print took, 1/10 s: full size, phone size */
     uint32_t job_one;                   /* at_work: only this photo, if not 0 */
     uint16_t job_roll;                  /* ... of this roll; 0: all that wait */
@@ -140,6 +140,9 @@ void  rolls_look(uint32_t *list, uint32_t *room);   /* reads the card's folders.
 uint32_t photo_mark(uint32_t key);      /* tells it from another raw of the same name; from its size and time */
 uint32_t photo_newest(void);            /* the last one taken, as the camera counts */
 int   photo_after(uint32_t key);        /* index of the first one after   */
+void  rolls_start(void);                /* after switching on: photos since the last look, by the camera's own numbers */
+int   frame_now(int *of);               /* which frame of the roll the last photo is. 0: no film */
+void  newest_look(void);                /* is the last photo a raw? Sets jpeg_only. Needs no list */
 int   roll_photos(const roll *r, int *first);       /* how many there are, and where in photo[] */
 int   frames_of(const roll *r);         /* the same, also before the card has been read */
 void  photo_name(uint32_t key, char *out);          /* 1X5A0736           */
@@ -231,7 +234,9 @@ void  cache_draw(void);                 /* what is asked for from now on belongs
 enum { DO_LOOK = 1, DO_FILMS = 2, DO_DEVELOP = 4, DO_REPORT = 8, DO_DELETE = 16 };
 void  maker_begin(void *mem, uint32_t size);
 int   maker_step(void);                 /* does one thing; 0: there is nothing to do */
-void  maker_end(int hurry);             /* 1: somebody takes a photo, so nothing is written any more */
+void  maker_end(int hurry);             /* the memory goes back. 1: somebody takes a photo, so nothing is written any more */
+int   maker_left(void);                 /* is there something that isn't on the card yet? */
+void  maker_save(void);                 /* then this puts it there. It needs none of that memory */
 int   maker_serve(int cans);            /* one thing that the page has asked for; cans: only a cartridge */
 void  look_opts(fb_opts *o, int ev);    /* as the settings have it        */
 /* the engine's files */
@@ -239,6 +244,7 @@ typedef struct { int raw, print; uint32_t at[2], waited, moved; } files;
 void  files_start(void *ctx, fb_job *j);
 void  files_finish(void *ctx, fb_job *j);
 void  maker_do(int what);
+void  maker_undo(int what);             /* it hasn't been started yet, and isn't wanted any more */
 int   maker_doing(void);                /* DO_..., waiting or at work     */
 extern volatile int maker_result;       /* FB_...: how the last report or deleting went */
 void  looks_change(void);               /* a setting has: pictures are made anew */
@@ -269,6 +275,9 @@ extern lab_view lab;
 extern int lab_roll;                    /* what to develop: 0 all that wait, or this roll's number */
 extern uint32_t lab_one;                /* and only this photo of it, if not 0 */
 void  develop(void);                    /* the maker's                    */
+void  lab_tidy(void);                   /* half a print is no use to anybody */
+int   lab_untidy(void);                 /* there is one                   */
+int   lab_ready(void);                  /* a roll is full, or half developed. 1: say so. 2: it can be developed at once */
 int   lab_waiting(int *rolls);          /* frames there are to develop    */
 int   lab_left(const roll *r);          /* of this roll                   */
 int   lab_minutes(void);                /* until it is done, about        */
@@ -298,7 +307,10 @@ extern int ui_fill;                     /* while drawing: if another button than
 extern int ui_came_back;                /* in enter(): 1: from a page that was opened here */
 extern int ui_tapped;                   /* in act(): 1: by a finger       */
 extern volatile int ui_shown;           /* the news that the page on the screen has */
+extern uint32_t ui_since;               /* now() when Filmback was opened */
+extern int ui_by_itself;                /* it was opened by a full roll   */
 enum { OPEN_HOME, OPEN_DARKROOM };
+void  app_start(void);                  /* once, when the camera is switched on */
 void  ui_open(int why);
 void  ui_event(int k, int x, int y);    /* from the camera's own task: takes a note */
 int   ui_step(void);                    /* one round: 0: close            */
@@ -320,6 +332,8 @@ int   text_wrap(int x, int y, int w, int size, int step, uint32_t rgb, const cha
 
 /* ---- pages */
 extern const ui_page home, shelf, sheet, one_photo, darkroom, prints, setup, help;
+void  start_draw(int ms);               /* the picture for the time until the first page is there, so long after it began */
+int   not_yet(void);                    /* 1: the camera is still saving photos, for so long that it should be said. -1: it has no memory to spare */
 enum { SHELF_LOAD, SHELF_CHANGE, SHELF_AGAIN };
 extern int shelf_for, shelf_roll;       /* SHELF_..., and the roll that gets the film */
 extern uint32_t shelf_one;              /* SHELF_AGAIN: only this photo of it, if not 0 */

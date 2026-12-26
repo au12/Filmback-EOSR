@@ -60,7 +60,7 @@ static int log_number(int k)
 void log_save(void)
 {
     int k, n;
-    if (!unsaved || stopping) return;
+    if (!unsaved || stopping || (times == 1 && !room_mem)) return;
     unsaved = 0;
     if (!times) for (k = 1; k <= 2; k++) if ((n = log_number(k)) > number && (n & 1) == (k & 1)) number = n;     /* go on counting where the last time ended */
     if (times == 1 && (n = file_read(log_file(number + 1), room_mem, LOG_SIZE + HEAD)) > 0) file_write(OLD, room_mem, (uint32_t)n);

@@ -60,10 +60,10 @@ int marks_unsaved(void) { return unsaved; }
 void marks_save(void)
 {
     uint32_t i, k = 0; unsigned was;
-    if (!unsaved || !photos) return;
+    if (!unsaved || !loaded) return;
     was = lock();
-    unsaved = 0;
-    for (i = 0; i < box.count; i++) {
+    unsaved = 0; k = box.count;
+    if (photos) for (i = k = 0; i < box.count; i++) {       /* only then it is known which ones are there */
         const uint32_t key = box.is[i] >> 8; const int at = photo_after(key);
         if ((box.is[i] & 255) != NOTHING && at && (photo[at - 1] & 0xFFFFFF) == key) box.is[k++] = box.is[i];
     }

@@ -11,6 +11,8 @@
 
 int ui_at, ui_fill, ui_came_back, ui_tapped;
 volatile int ui_shown;
+uint32_t ui_since;
+int ui_by_itself;
 uint32_t ui_color = 0xFABA1A;
 
 typedef struct { int16_t x, y, w, h, id; } place;
@@ -24,7 +26,10 @@ static volatile uint32_t in, out;
 static const ui_page *stack[8];
 static int was_at[8];                   /* what was filled when another page was opened over it */
 static int depth, dirty, closing;
-static uint32_t drawn;                  /* now() of the last time         */
+static uint32_t drawn, touched;         /* now() of the last time that a page was drawn, and that somebody did something */
+static int starting, not_first;         /* the start picture is up; Filmback has been open since switching on */
+#define START_MS 700                    /* so long at most                */
+#define PATIENCE 180000                 /* nobody has touched anything for so long: it closes, unless it develops */
 
 /* ---------------------------------------- called in Canon's button task: take a note, leave */
 
@@ -191,17 +196,34 @@ static void finger(const event *e)
     ui_tapped = 0;
 }
 
+void app_start(void)
+{
+    state_load();
+    if (st.set.at_work == 1) { st.set.cut++; changed(); }   /* the battery was empty, or worse */
+    rolls_start();
+    films_ready();
+}
+
 void ui_open(int why)
 {
-    in = out = 0; depth = 0; closing = 0; drawn = now() - 10000;
+    in = out = 0; depth = 0; closing = 0; ui_since = touched = now(); drawn = ui_since - 10000; ui_by_itself = why == OPEN_DARKROOM;
+    starting = !not_first && !st.set.no_picture && !ui_by_itself; not_first = 1;
     ui_only(&home);
-    if (why == OPEN_DARKROOM || (st.set.at_work && st.set.cut < 2)) darkroom_go(st.set.at_work ? st.set.job_roll : 0, st.set.at_work ? st.set.job_one : 0);
+    if (st.set.at_work && st.set.cut < 2) darkroom_go(st.set.job_roll, st.set.job_one);         /* it goes on with what was cut off */
+    else if (why == OPEN_DARKROOM) darkroom_go(0, 0);
     else if (!roll_get(0, &(roll){ 0 }) && !rolls_that_are(ROLL_WAITING) && !rolls_that_are(ROLL_DONE)) { shelf_for = SHELF_LOAD; ui_go(&shelf); }
 }
 
 int ui_step(void)
 {
     const ui_page *p;
+    if (starting) {                     /* until the first page is complete, or somebody presses something */
+        const int ms = (int)(now() - ui_since);
+        if (out != in || ms >= START_MS || (looks && !dirty && !wants_open() && news == ui_shown)) starting = 0, dirty = 1;
+        else start_draw(ms);
+    }
+    if (out != in || lab.on || (cam_lends() == 1 && maker_doing() & DO_DEVELOP)) touched = now();
+    if (now() - touched > PATIENCE) closing = 1;
     while (out != in && !closing) {
         event e; const volatile event *q = &queue[out % COUNT(queue)];
         e.k = q->k; e.x = q->x; e.y = q->y; out++;
@@ -215,13 +237,13 @@ int ui_step(void)
     if (closing) { leave(); return 0; }
     /* pictures come one by one: often enough to see that, but not for each of them */
     if (news != ui_shown && (!wants_open() || now() - drawn >= 300)) dirty = 1;
-    if (dirty) {
+    if (dirty && !(starting && cam_lends() != 1)) {     /* before there is memory the page has the screen itself to draw on */
         const int is = news;
         dirty = 0; places = 0; ui_fill = 0;
         wants_begin();
         if (stack[depth - 1]->draw) stack[depth - 1]->draw();
         wants_end();
-        show(0, page.h);
+        if (!starting) show(0, page.h);
         ui_shown = is; drawn = now();
     }
     return 1;

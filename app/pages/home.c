@@ -30,7 +30,9 @@ static void words(const roll *r, char *t, int room)
 {
     const int n = waits ? waits : r ? lab_left(r) : 0, f = n ? fits(n) : -1; int i;
     t[0] = 0;
-    if (looks && !films && !(maker_doing() & DO_FILMS)) put(t, room, "No films on this card.\nCopy Filmback to it again.");
+    if (not_yet() < 0) put(t, room, "The camera has no memory free.\nSwitch it off and on.");
+    else if (not_yet()) put(t, room, "The camera is still saving\nyour last photos.");
+    else if (looks && !films && !(maker_doing() & DO_FILMS)) put(t, room, "No films on this card.\nCopy Filmback to it again.");
     else if (!r) put(t, room, "No film loaded");
     else if (jpeg_only) put(t, room, "JPEG can" APOSTROPHE "t be developed.\nSet Image quality to RAW.");
     else if (!f) put(t, room, "Card full.\nMake room for prints.");
@@ -140,4 +142,12 @@ static int key(int k)
     return k == K_UP || k == K_DOWN;
 }
 
-const ui_page home = { enter, draw, act, key, NULL, NULL };
+static int round_(void)
+{
+    static int said; const int is = not_yet();
+    if (is == said) return 0;
+    said = is;
+    return 1;
+}
+
+const ui_page home = { enter, draw, act, key, round_, NULL };

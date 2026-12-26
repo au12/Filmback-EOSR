@@ -43,11 +43,13 @@ int  cam_battery(void);                 /* bars: 0 it is empty, 1 low ... */
 int  cam_sleeps(void);                  /* switches itself off after so many seconds. 0: never */
 int  cam_memory(void);                  /* what Canon has left for itself, in KB */
 int  cam_today(void);                   /* (year - 2000) << 9 | month << 5 | day */
-int  cam_minute(void);                  /* of the day                     */
+void cam_names(char *folder, char *letters);    /* the last photo's folder, 100EOS_R, and what its name begins with, 1X5A. 9 and 5 letters of room; empty: not known */
+int  cam_lends(void);                   /* memory for all this: 1 it is there, 0 not yet, -1 the camera has none to spare */
 void cam_about(void);                   /* writes what there is to say about it into the report, with say() */
 void cam_menu(void);                    /* opens Magic Lantern's          */
 
 /* ---- the screen */
-void show(int from, int to);            /* these rows of dots are new     */
+void show(int from, int to);            /* these rows of dots of the page are new */
+uint32_t *screen(int *pitch, int *w, int *h);       /* what is on the screen itself: for the start picture */
 
 #endif

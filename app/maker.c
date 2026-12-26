@@ -57,7 +57,7 @@ static void bad_photo(uint32_t key, int why)
 }
 
 /* In front of every picture in the cache. */
-typedef struct { image im; uint32_t spare[8]; } picture;
+typedef struct { image im; uint8_t spare[64 - sizeof(image)]; } picture;      /* 64 bytes: the card's own transport writes to round addresses */
 
 static thing can_thing(int f, int which) { thing t; memset(&t, 0, sizeof t); t.is = A_CAN; t.film = (uint8_t)f; t.step = (uint8_t)which; t.w = (uint16_t)page.w; return t; }
 
@@ -105,7 +105,7 @@ void looks_change(void) { cache_drop(A_PICTURE); news++; }
 int maker_tick(void)
 {
     static uint32_t rested;
-    if (now() - rested >= 40) { rest(2); rested = now(); }      /* those below us want to live, too */
+    if (now() - rested >= 100) { rest(2); rested = now(); }     /* those below us want to live, too */
     return stopping;
 }
 
@@ -487,6 +487,7 @@ int maker_step(void)
 }
 
 void maker_do(int what)  { const unsigned was = lock(); asked |= what; unlock(was); ring(); }
+void maker_undo(int what) { const unsigned was = lock(); asked &= ~what; unlock(was); }
 int  maker_doing(void)   { return asked | doing; }
 
 void maker_begin(void *mem, uint32_t size)
@@ -498,19 +499,21 @@ void maker_begin(void *mem, uint32_t size)
     work_len = work; work_mem = p + size - work;
     cache_begin(room_mem + FB_SHOW_ROOM, size - work - lists - FB_SHOW_ROOM);
     fb_tick = maker_tick;
-    asked |= DO_LOOK | DO_FILMS;
+    maker_do(DO_LOOK | DO_FILMS);
     news++;
 }
 
-/* hurry: somebody takes a photo. Then nothing is written any more; what isn't saved waits for the next time. */
 void maker_end(int hurry)
 {
     unsigned was;
-    if (!hurry) { if (proofs_new) proofs_save(); if (marks_unsaved()) marks_save(); }
-    if (state_unsaved() && !hurry) state_save();
+    if (!hurry && proofs_new) proofs_save();
     from_pack(0, NULL, 0);
     was = lock();
     wants = 0; photos = 0; photo = NULL; asked = 0;
     unlock(was);
     cache_end();
+    pool = work_mem = room_mem = NULL; pool_len = work_len = 0;
 }
+
+int  maker_left(void) { return state_unsaved() || marks_unsaved() || lab_untidy(); }
+void maker_save(void) { lab_tidy(); if (marks_unsaved()) marks_save(); state_save(); }

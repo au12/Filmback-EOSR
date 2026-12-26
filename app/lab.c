@@ -15,6 +15,7 @@ uint32_t lab_one;
 
 static uint8_t *bench; static uint32_t bench_len;       /* the engine's memory while developing */
 static fb_result result;
+static char half[PATH];                 /* a print that was cut off by a photo */
 
 /* ----------------------------------------------------------- how much there is */
 
@@ -61,6 +62,9 @@ static int tick(void *ctx, int done, int total)
     return maker_tick() || lab.stop;
 }
 
+int  lab_untidy(void) { return half[0] != 0; }
+void lab_tidy(void)   { if (half[0]) { f_remove(half); half[0] = 0; } }
+
 /* Did Filmback make this file? The camera's own JPEG is never replaced. */
 static int ours(const char *path)
 {
@@ -100,6 +104,7 @@ static int frame(const roll *r, uint32_t key, int number, const fb_tables *t)
     o.software = by; o.note = words;
     io.ctx = &f; io.start = files_start; io.finish = files_finish; io.tick = tick;
     w.mem = bench; w.len = bench_len;
+    lab_tidy();
 
     for (i = 0; i < 2 && !stopping && !lab.stop; i++) {     /* a read that fails gets a second chance */
         memset(&f, 0, sizeof f);
@@ -111,8 +116,9 @@ static int frame(const roll *r, uint32_t key, int number, const fb_tables *t)
         if (rc != FB_E_READ) break;
         rest(300);
     }
-    if (rc && rc != FB_E_DAMAGED && f.print) {              /* half a print is no use to anybody */
-        if (stopping) { st.set.half = key; changed(); } else f_remove(print);
+    if (rc && rc != FB_E_DAMAGED && f.print) {
+        copy(half, print, PATH);
+        if (!stopping) lab_tidy();      /* otherwise it has to wait: the card belongs to the photo now */
     }
     if (st.set.detail) note("card %d ms, %d KB; check %x", (int)f.waited, (int)(f.moved >> 10), (int)result.check);
     return rc;
@@ -209,9 +215,7 @@ void develop(void)
     if (!looks || taken) rolls_look(photo ? photo : (uint32_t *)(void *)(room_mem - ((PHOTOS * 6 + 63) & ~63)), (uint32_t *)(void *)room_mem);
     marks_load();
     if (proofs_new) proofs_save();
-    if (!st.set.at_work) { st.set.at_work = 1; st.set.job_roll = (uint16_t)lab_roll; st.set.job_one = lab_one; }
-    else { lab_roll = st.set.job_roll; lab_one = st.set.job_one; }          /* it goes on with what was cut off */
-    if (st.set.half) st.set.half = 0;       /* it is made again now, over the half one */
+    st.set.at_work = 1; st.set.job_roll = (uint16_t)lab_roll; st.set.job_one = lab_one;
     if (lab_one) lab.total = 1;
     else if (lab_roll) lab.total = roll_get(lab_roll, &r) ? lab_left(&r) : 0;
     else lab.total = lab_waiting(NULL);
@@ -222,12 +226,24 @@ void develop(void)
     while (rc == FB_OK && next_roll(&r)) rc = one_roll(&r);
     work_mem = was; work_len = len_was; cache_grow(more);
     lab.on = 0; lab.result = rc;
-    if (!stopping) {                        /* over: done, or somebody has pressed Stop, or it can't go on */
-        st.set.at_work = 0; st.set.cut = 0; changed(); state_save();
-    }
+    st.set.cut = 0; changed();              /* the camera is still alive */
+    if (stopping) st.set.at_work = 2;       /* a photo comes first: this goes on later */
+    else { st.set.at_work = 0; state_save(); }      /* done, or somebody has pressed Stop, or it can't go on */
     note("developing ended: %s; %d prints, %d not", fb_error(rc), lab.prints, lab.failed);
     if (!stopping) log_save();
     news++;
+}
+
+/* While Filmback is closed: is there a roll to talk about, and may it be developed without anybody's help? */
+int lab_ready(void)
+{
+    roll r; int i, n = 0;
+    if (st.set.full == FULL_NOTHING) return 0;
+    if (roll_get(0, &r) && r.length && r.frames + taken >= r.length) n = r.length;
+    if (st.set.at_work) for (i = 0; i < ROLLS; i++) if (st.r[i].number && st.r[i].is == ROLL_WAITING) n += MAX(st.r[i].frames - st.r[i].prints - st.r[i].failed, 0);
+    if (!n) return 0;
+    if (st.set.full == FULL_SAYS || st.set.cut >= 2 || !cam_battery()) return 1;
+    return cam_sleeps() && cam_sleeps() < lab_guess(n) + 60 ? 1 : 2;        /* it would fall asleep over it */
 }
 
 /* --------------------------------------------------- deleting prints

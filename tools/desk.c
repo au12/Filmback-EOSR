@@ -14,6 +14,9 @@
  *     shot:NAME           the screen, as OUT_FOLDER/NAME.ppm
  *     photo:FILE          the camera takes this one: a copy goes to the card
  *     day:YYYY-MM-DD  battery:N  sleeps:SECONDS  room:MB
+ *     memory:late|none|there      whether the camera has lent it
+ *     start:MS            the start picture, so long after it began
+ *     pass:MS             time goes by
  *
  * It is for writing pages and for taking their pictures. Everything about time and about
  * two tasks at once is left to the virtual camera in vr/, which runs the real program.
@@ -29,7 +32,7 @@
 #include <unistd.h>
 
 static const char *card; static char *pool_; static uint32_t clock_ = 5000, px[PAGE_W * PAGE_H], seen_px[PAGE_W * PAGE_H];
-static int is_open, in_maker, battery = 4, sleeps, room_mb = 24000, today = 26 << 9 | 12 << 5 | 26, folder_ = 100, number_, shows, picture;
+static int is_open, in_maker, lends = 1, has_pool, battery = 4, sleeps, room_mb = 24000, today = 26 << 9 | 12 << 5 | 26, folder_ = 100, number_, shows, picture;
 #define POOL (14 << 20)
 
 static const char *real(const char *p) { static char b[4][1200]; static int k; k = (k + 1) & 3; snprintf(b[k], sizeof b[k], "%s/%s", card, strncmp(p, CARD, 3) ? p : p + 3); return b[k]; }
@@ -76,15 +79,23 @@ int cam_battery(void) { return battery; }
 int cam_sleeps(void) { return sleeps; }
 int cam_memory(void) { return 1200; }
 int cam_today(void) { return today; }
-int cam_minute(void) { return 18 * 60 + 30; }
+void cam_names(char *folder, char *letters) { put(folder, 9, "%dEOS_R", folder_); copy(letters, "IMG_", 5); }
+int cam_lends(void) { return lends; }
+uint32_t *screen(int *pitch, int *w, int *h) { *pitch = page.pitch; *w = page.w; *h = page.h; return seen_px; }
 void cam_about(void) { say("  on a computer"); }
 void cam_menu(void) { }
 void show(int from, int to) { shows++; memcpy(seen_px + from * page.pitch, page.px + from * page.pitch, (size_t)((to - from) * page.pitch) * 4); }
 
 /* ---- */
-static void shut(int hurry) { stopping = 1; maker_end(hurry); stopping = 0; is_open = 0; memset(seen_px, 0, sizeof seen_px); }
+static void lend(void) { memset(pool_, 0xA7, POOL); maker_begin(pool_, POOL); has_pool = 1; }
+static void shut(int hurry)
+{
+    stopping = 1; if (has_pool) maker_end(hurry);
+    has_pool = 0; memset(pool_, 0x5A, POOL); stopping = 0; is_open = 0; memset(seen_px, 0, sizeof seen_px);
+    if (!hurry) maker_save();
+}
 static void round_(void) { if (is_open && !ui_step()) shut(0); }
-static int work(void) { int k; if (!is_open) return 0; in_maker = 1; k = maker_step(); in_maker = 0; clock_ += 3; return k; }
+static int work(void) { int k; if (!is_open || !has_pool) return 0; in_maker = 1; k = maker_step(); in_maker = 0; clock_ += 3; return k; }
 static void until_quiet(void) { int i; for (i = 0; i < 200000 && is_open; i++) { round_(); if (is_open && !work() && !wants_open() && news == ui_shown) break; } }
 
 static void count_photos(const char *file)
@@ -110,12 +121,12 @@ int main(int argc, char **argv)
     d_page(px, w, w, w == PAGE_W ? PAGE_H : 480);
     raw = malloc(POOL + 64); pool_ = (char *)(((uintptr_t)raw + 63) & ~(uintptr_t)63);
     f_list(CARD "DCIM/100EOS_R", find_newest, NULL);
-    state_load(); films_ready();
+    app_start();
     for (i = 4; i < argc; i++) {
         const char *s = argv[i]; int x, y, x2, y2, y_, m, d;
         for (k = 1; k < COUNT(word) && strcmp(s, word[k]); k++) { }
         if (k < COUNT(word)) { ui_event(k, 0, 0); round_(); }
-        else if (!strcmp(s, "open")) { if (!is_open) { memset(pool_, 0xA7, POOL); maker_begin(pool_, POOL); is_open = 1; ui_open(OPEN_HOME); round_(); } }
+        else if (!strcmp(s, "open")) { if (!is_open) { if (lends > 0) lend(); is_open = 1; ui_open(OPEN_HOME); round_(); } }
         else if (!strcmp(s, "close")) { if (is_open) shut(0); }
         else if (!strcmp(s, "shutter")) { if (is_open) shut(1); }
         else if (!strcmp(s, "wait")) until_quiet();
@@ -126,6 +137,9 @@ int main(int argc, char **argv)
         else if (sscanf(s, "battery:%d", &x) == 1) battery = x;
         else if (sscanf(s, "sleeps:%d", &x) == 1) sleeps = x;
         else if (sscanf(s, "room:%d", &x) == 1) room_mb = x;
+        else if (sscanf(s, "pass:%d", &x) == 1) { clock_ += (uint32_t)x; round_(); }
+        else if (sscanf(s, "start:%d", &x) == 1) start_draw(x);
+        else if (!strncmp(s, "memory:", 7)) { lends = s[7] == 'l' ? 0 : s[7] == 'n' ? -1 : 1; if (is_open && lends > 0 && !has_pool) lend(); }
         else if (!strncmp(s, "photo:", 6)) {
             char to[1500], cmd[4000];
             if (is_open) shut(1);
