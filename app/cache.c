@@ -16,6 +16,7 @@ static entry *e;                        /* by where they lie              */
 static volatile int entries;
 static uint8_t *base; static uint32_t total, draws;
 static const uint8_t *held[4]; static int holds;        /* what the maker works with stays */
+static int ahead;                       /* 1: what is being made isn't on the page yet */
 
 void cache_begin(void *mem, uint32_t size)
 {
@@ -46,6 +47,16 @@ uint8_t *cache_find(const thing *t)
     if (i >= 0) { e[i].used = draws; if (e[i].ready) p = e[i].at; }
     unlock(was);
     return p;
+}
+
+/* Is it there already? It may be wanted soon: it stays longer than other things, but the page
+ * comes first. */
+int cache_soon(const thing *t)
+{
+    const unsigned was = lock(); const int i = place(t), is = i >= 0 && e[i].ready;
+    if (i >= 0 && e[i].used != draws) e[i].used = draws - 1;
+    unlock(was);
+    return is;
 }
 
 /* The same photo as large, on another film or in another light: better than a dark frame until the right one is there. */
@@ -94,12 +105,14 @@ void cache_drop(int is)
 
 void cache_hold(const uint8_t *p) { if (holds < COUNT(held)) held[holds++] = p; }
 void cache_let_go(void)           { holds = 0; }
+void cache_ahead(int is)          { ahead = is; }
 
 /* hard: also what this page has been made from, though never what it shows */
 static int may_go(int i, int hard)
 {
     int k;
     if (!e[i].ready || (e[i].is.is == A_PROOFS && e[i].is.key == proofs_new)) return 0;
+    if (ahead && e[i].used == draws - 1 && e[i].is.is == A_PICTURE) return 0;     /* one of those doesn't push out another */
     if (e[i].used == draws && !(hard && (e[i].is.is == A_NEGATIVE || e[i].is.is == A_PROOFS))) return 0;
     for (k = 0; k < holds; k++) if (held[k] >= e[i].at && held[k] < e[i].at + e[i].size) return 0;
     return 1;

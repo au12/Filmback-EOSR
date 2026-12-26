@@ -102,7 +102,7 @@ static void draw(void)
         i = d_width(40, film[pick].name) + 32;
         d_box(24, 606, i, 56, 10, 0); d_text(40, 648, 40, WHITE, film[pick].name);
         spot(PHOTO, 0, 0, 1024, 682); spot(GO, 0, 0, 0, 0);
-        want_photo(key, (pick + 1) % films, ev, 1024, 682);
+        want_soon(key, (pick + 1) % films, ev, 1024, 682);
         return;
     }
     if (view == ALL_OF_THEM) draw_all(key, ev);
@@ -133,7 +133,7 @@ static void draw(void)
         if (on) d_box(x, 672, 40, 5, 2, ui_color);
     }
     /* what the next clicks will show, ahead of time */
-    if (view == BESIDE) for (i = 1; i <= 2; i++) { want_photo(key, (pick + i) % films, ev, 708, 472); want_photo(key, (pick + films - i) % films, ev, 708, 472); }
+    if (view == BESIDE) for (i = 1; i <= 2; i++) { want_soon(key, (pick + i) % films, ev, 708, 472); want_soon(key, (pick + films - i) % films, ev, 708, 472); }
 }
 
 static void next_length(int by)

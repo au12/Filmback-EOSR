@@ -10,6 +10,7 @@
  *     tap:X:Y             a finger, in units of the page
  *     slide:X:Y:TO_X:TO_Y
  *     wait                until nothing is left to do
+ *     fine                stops with an error if a photo could not be shown
  *     work:N              only so many steps of the maker
  *     shot:NAME           the screen, as OUT_FOLDER/NAME.ppm
  *     photo:FILE          the camera takes this one: a copy goes to the card
@@ -131,6 +132,10 @@ int main(int argc, char **argv)
         else if (!strcmp(s, "close")) { if (is_open) shut(0); }
         else if (!strcmp(s, "shutter")) { if (is_open) shut(1); }
         else if (!strcmp(s, "wait")) until_quiet();
+        else if (!strcmp(s, "fine")) {
+            int q; uint32_t key = A_SAMPLE;
+            for (q = -1; q < photos; q++) { if (q >= 0) key = photo[q] & 0xFFFFFF; if (want_trouble(key)) { fprintf(stderr, "desk: photo %u at word %d: %s\n", (unsigned)key, i, fb_error(want_trouble(key))); return 1; } }
+        }
         else if (sscanf(s, "work:%d", &x) == 1) { while (x-- > 0) { round_(); work(); } round_(); }
         else if (sscanf(s, "tap:%d:%d", &x, &y) == 2) { ui_event(T_DOWN, x, y); ui_event(T_UP, x, y); round_(); }
         else if (sscanf(s, "slide:%d:%d:%d:%d", &x, &y, &x2, &y2) == 4) { ui_event(T_DOWN, x, y); ui_event(T_UP, x2, y2); round_(); }

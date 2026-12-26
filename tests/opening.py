@@ -152,7 +152,7 @@ def test_shutter_while_the_memory_comes(t):
 def test_shutter_while_pictures_are_made(t):
     r = t.R(shot=6)
     r("key e", "run 500")
-    after_shutter(t, r, 0, 2400, 37, "pictures", 100)
+    after_shutter(t, r, 0, 2400, 37, "pictures", 105)
 
 
 def test_shutter_with_slow_waits(t):

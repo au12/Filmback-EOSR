@@ -86,7 +86,7 @@ static void draw(void)
     }
     /* the next one, ahead of time. Two with 1024 dots across don't fit */
     k = all_of(&first);
-    if (at < k && !(bare && page.w == PAGE_W)) { const uint32_t n = photo[first + at] & 0xFFFFFF; if (bare) want_photo(n, is, q.ev + mark_ev(n), 1024, 682); else want_photo(n, is, q.ev + mark_ev(n), 837, 558); }
+    if (at < k && !(bare && page.w == PAGE_W)) { const uint32_t n = photo[first + at] & 0xFFFFFF; if (bare) want_soon(n, is, q.ev + mark_ev(n), 1024, 682); else want_soon(n, is, q.ev + mark_ev(n), 837, 558); }
 }
 
 static void lighter(int by)

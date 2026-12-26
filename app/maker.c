@@ -21,20 +21,21 @@ static uint8_t *pool; static uint32_t pool_len;
 /* ---------------------------------------------- what the page asks for */
 
 #define WANTS 72
-static thing want[WANTS];
+static thing want[WANTS]; static uint8_t soon[WANTS];   /* soon: not on the page yet */
 static volatile int wants, want_round;  /* so many; goes up with every page */
 static volatile int making;             /* 1: something the page asked for */
+static int making_soon;                 /* 1: something it may ask for next */
 static struct { uint32_t key; int why; } trouble[24];   /* photos without a picture */
 static int troubles;
 static thing refused[12];               /* what could not be made for another reason, such as no room */
 static volatile int refusals;
 
-static void wish(const thing *t)
+static void wish(const thing *t, int is_soon)
 {
     int i;
     for (i = 0; i < refusals; i++) if (!memcmp(&refused[i], t, sizeof *t)) return;
     for (i = 0; i < wants; i++) if (!memcmp(&want[i], t, sizeof *t)) return;
-    if (wants < WANTS) want[wants++] = *t;
+    if (wants < WANTS) { want[wants] = *t; soon[wants++] = (uint8_t)is_soon; }
 }
 
 void wants_begin(void) { wants = 0; want_round++; cache_draw(); }
@@ -51,7 +52,7 @@ int want_trouble(uint32_t key)
 
 static void bad_photo(uint32_t key, int why)
 {
-    if (want_trouble(key) || why == FB_STOPPED || stopping) return;
+    if (want_trouble(key) || why == FB_STOPPED || stopping || (making_soon && why == FB_E_MEMORY)) return;
     if (troubles == COUNT(trouble)) { memmove(trouble, trouble + 1, sizeof trouble - sizeof trouble[0]); troubles--; }
     trouble[troubles].key = key; trouble[troubles].why = why; troubles++;
     if (key != A_SAMPLE) { char n[12]; photo_tag(key, n); note("no picture of %s: %s", n, fb_error(why)); }
@@ -68,7 +69,7 @@ const image *want_can(int f, int which)
     if (f < 0 || f >= films) return NULL;
     p = (const picture *)(const void *)cache_find(&t);
     if (p) return &p->im;
-    wish(&t);
+    wish(&t, 0);
     return NULL;
 }
 
@@ -93,9 +94,16 @@ const image *want_photo(uint32_t key, int f, int ev, int w, int h)
     p = (const picture *)(const void *)cache_find(&t);
     if (p) return &p->im;
     if (want_trouble(key)) return NULL;
-    wish(&t);
+    wish(&t, 0);
     p = (const picture *)(const void *)cache_like(&t);
     return p ? &p->im : NULL;
+}
+
+/* What the next click will show, made ahead of time if there is room. */
+void want_soon(uint32_t key, int f, int ev, int w, int h)
+{
+    const thing t = photo_thing(key, f, ev, w, h);
+    if (f >= 0 && f < films && key && !cache_soon(&t) && !want_trouble(key)) wish(&t, 1);
 }
 
 const image *want_part(uint32_t key, int f, int ev, int w, int h, int x, int y)
@@ -106,7 +114,7 @@ const image *want_part(uint32_t key, int f, int ev, int w, int h, int x, int y)
     t.is = A_PICTURE; t.step = 1; t.film = (uint8_t)f; t.ev = (int8_t)ev; t.w = (uint16_t)d_dots(w); t.h = (uint16_t)d_dots(h); t.x = (int16_t)x; t.y = (int16_t)y; t.key = key;
     p = (const picture *)(const void *)cache_find(&t);
     if (p) return &p->im;
-    wish(&t);
+    wish(&t, 0);
     p = (const picture *)(const void *)cache_like(&t);
     return p ? &p->im : NULL;
 }
@@ -417,13 +425,13 @@ static int make_picture(const thing *t)
 
 /* ---------------------------------------------------------- one after the other */
 
-static int make(const thing *t)
+static int make(const thing *t, int is_soon)
 {
     int rc;
     making_what = *t; making_round = want_round; making = 1;
-    cache_let_go();
+    cache_let_go(); cache_ahead(making_soon = is_soon);
     rc = t->is == A_CAN ? make_can(t) : t->step ? make_part(t) : make_picture(t);
-    cache_let_go();
+    cache_let_go(); cache_ahead(making_soon = 0);
     making = 0;
     if (!rc) news++;
     return rc;
@@ -432,14 +440,14 @@ static int make(const thing *t)
 /* One thing the page has asked for. cans: only a cartridge. */
 int maker_serve(int cans)
 {
-    thing t; int i, rc, found = 0; unsigned was = lock();
+    thing t; int i, rc, found = 0, is_soon = 0; unsigned was = lock();
     for (i = 0; i < wants && !found; i++) if (!cans || want[i].is == A_CAN) {
-        t = want[i]; found = 1;
-        memmove(want + i, want + i + 1, (size_t)(wants - i - 1) * sizeof t); wants--;
+        t = want[i]; is_soon = soon[i]; found = 1;
+        memmove(want + i, want + i + 1, (size_t)(wants - i - 1) * sizeof t); memmove(soon + i, soon + i + 1, (size_t)(wants - i - 1)); wants--;
     }
     unlock(was);
     if (!found) return 0;
-    if (t.film < films && !cache_find(&t) && (rc = make(&t)) != FB_OK && !stopping) {
+    if (t.film < films && !cache_find(&t) && (rc = make(&t, is_soon)) != FB_OK && !stopping) {
         if (rc != FB_STOPPED && !want_trouble(t.key)) {     /* not again and again: only once somebody has done something */
             if (refusals < COUNT(refused)) refused[refusals++] = t;
             if (rc != FB_E_MEMORY || st.set.detail) note("kind %d of film %d, %d x %d: %s", t.is, t.film, t.w, t.h, fb_error(rc));

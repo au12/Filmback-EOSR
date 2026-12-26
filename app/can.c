@@ -356,3 +356,24 @@ int can_draw(const fb_film *f, int h, uint32_t *px, void *room)
     }
     return FB_OK;
 }
+
+#ifdef FB_WEB
+/* For the Film Lab, whose cartridges can be turned: the label rolled out flat, once around, as
+ * red, green, blue and 255. It is written three times as large, so that its edges are smooth. */
+uint32_t can_label_room(int wide, int tall) { return (uint32_t)(wide * 3 / 2) * (uint32_t)(tall * 3) + 64; }
+void can_label(const fb_film *f, uint8_t *px, int wide, int tall, uint8_t *room)
+{
+    shape s; int x, y, i, k, c; const int front = wide / 2, from = (wide - front) / 2, base = real_ink(f, labels[f->label < FB_LABELS ? f->label : 0].base);
+    memset(&s, 0, sizeof s); s.turn = wide * 3 / 4; s.tall = tall * 3;
+    roll_out(f, &s, room);
+    for (y = 0; y < tall; y++) for (x = 0; x < wide; x++, px += 4) {
+        int sum[3] = { 0, 0, 0 };
+        for (i = 0; i < 9; i++) {
+            const int ink = x < from || x >= from + front ? base : room[MIN((x - from) * 3 + i / 3, 2 * s.turn - 1) * s.tall + y * 3 + i % 3]; const uint8_t *rgb = ink_color(f, ink);
+            for (k = 0; k < 3; k++) sum[k] += rgb[k];
+        }
+        for (c = 0; c < 3; c++) px[c] = (uint8_t)((sum[c] + 4) / 9);
+        px[3] = 255;
+    }
+}
+#endif

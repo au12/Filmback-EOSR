@@ -214,6 +214,7 @@ typedef struct {
 /* What a page needs while it draws. NULL: not there yet, or it can't be made; then the maker knows of it now. */
 const image *want_can(int film, int which);                         /* CAN_... */
 const image *want_photo(uint32_t key, int film, int ev, int w, int h);      /* w, h: units. As large as it fits, turned as the camera was held */
+void want_soon(uint32_t key, int film, int ev, int w, int h);        /* made ahead of time, if there is room */
 const image *want_part(uint32_t key, int film, int ev, int w, int h, int x, int y);     /* dot for dot from the small raw; x, y: where to look, 1/1000ths */
 const image *small_photo(uint32_t key, int film, int ev, int w, int h);     /* the same, only smaller, if there is one: to enlarge until the right one is there */
 int   want_trouble(uint32_t key);       /* why there is no picture: FB_E_..., 0: none yet */
@@ -234,6 +235,8 @@ uint8_t *cache_small(const thing *t);   /* the same photo on the same film, but 
 uint8_t *cache_negative(uint32_t key, int step, int *is);   /* that or a larger one */
 void  cache_hold(const uint8_t *p);     /* what this lies in stays, until ... */
 void  cache_let_go(void);
+int   cache_soon(const thing *t);       /* is it there? The page may want it next */
+void  cache_ahead(int is);              /* 1: what is made now isn't for the page yet: what is, or may be next, stays */
 uint8_t *cache_shrink(uint32_t keep, uint32_t *rest);       /* the upper end of the memory, for developing */
 void  cache_grow(uint32_t by);
 uint32_t cache_room(void);

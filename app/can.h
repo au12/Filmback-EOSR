@@ -26,4 +26,9 @@ uint32_t can_room(int h);               /* memory to work in, in bytes    */
 int  can_draw(const fb_film *f, int h, uint32_t *px, void *room);      /* FB_OK, or FB_STOPPED by fb_tick() */
 int  can_text(const fb_film *f, const char *s, char *t, int room);     /* what a word of its label says */
 
+#ifdef FB_WEB
+uint32_t can_label_room(int wide, int tall);
+void can_label(const fb_film *f, uint8_t *px, int wide, int tall, uint8_t *room);
+#endif
+
 #endif
