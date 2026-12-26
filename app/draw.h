@@ -75,8 +75,15 @@ void d_icon(int x, int y, int size, int icon, int thick, uint32_t rgb);         
 /* ---- pictures: already as many dots as they get on the page */
 typedef struct { const uint32_t *px; int w, h; } image;
 void d_image(int x, int y, const image *p);
+void d_image_in(int x, int y, int w, int h, const image *p);        /* in the middle of a box, and nothing outside of it */
 void d_image_over(int x, int y, const image *p, int dim);   /* with see-through places, 0xAARRGGBB, colors times A already. dim: 0..256 */
 void d_veil(int x, int y, int w, int h, uint32_t rgb, int much);    /* a color over what is there, 0..256 */
+
+/* ---- the darkroom */
+void d_red(int x, int y, int w, int h, int line, int soft, int much);       /* in red light from line on downward; -1: all of it */
+void d_red_rows(int x, int y, int w, int h, int line, int soft, int much, int from, int to);        /* only rows of dots from .. to */
+void d_image_rows(int x, int y, int w, int h, const image *p, int from, int to);    /* as d_image_in(), only these rows */
+void d_glow(int cx, int cy, uint32_t a, uint32_t b, uint32_t c);            /* the whole page, brightest at one place */
 
 /* ---- film: how large things on it are follows from its height, 35 mm */
 enum { K_NEGATIVE, K_SLIDE, K_BW, K_CINE, K_PLAIN };        /* as in a recipe */

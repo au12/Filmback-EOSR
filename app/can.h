@@ -10,6 +10,10 @@
 #include "draw.h"
 #include "../engine/filmback.h"
 
+/* The sizes that the pages have */
+enum { CAN_LARGE, CAN_ROW, CAN_SMALL, CANS };
+extern const short can_units[CANS];     /* how high: 436, 100, 72 */
+
 /* Where things are on a cartridge that is h dots high, in dots. */
 typedef struct { int w, h;              /* the picture                    */
     int slot;                           /* where the film comes out       */
@@ -19,7 +23,7 @@ typedef struct { int w, h;              /* the picture                    */
 void can_size(int h, can_place *p);
 uint32_t can_room(int h);               /* memory to work in, in bytes    */
 /* px: w x h dots, 0xAARRGGBB with the colors times A, for d_image_over(). */
-void can_draw(const fb_film *f, int h, uint32_t *px, void *room);
+int  can_draw(const fb_film *f, int h, uint32_t *px, void *room);      /* FB_OK, or FB_STOPPED by fb_tick() */
 int  can_text(const fb_film *f, const char *s, char *t, int room);     /* what a word of its label says */
 
 #endif

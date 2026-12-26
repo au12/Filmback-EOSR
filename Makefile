@@ -17,13 +17,17 @@ QEMUCC  := arm-linux-gnueabihf-gcc -static -marm -march=armv7-a -mfpu=vfpv3-d16 
 ENGINE  := $(wildcard engine/*.c)
 ENGASM  := $(wildcard engine/arm/*.S)
 ENGH    := $(wildcard engine/*.h)
+APP     := $(wildcard app/*.c app/pages/*.c)
+APPH    := $(wildcard app/*.h)
+DRAW    := app/can.c app/draw.c app/letters.c app/lib.c
+VER     := -DVERSION='"$(shell cat VERSION)"'
 
 .PHONY: all host test clean
 all: host
 
 $(B)/%/: ; @mkdir -p $@
 
-host: $(B)/fbdev
+host: $(B)/fbdev $(B)/desk $(B)/mkpack $(B)/mkcr3
 
 $(B)/fbdev: tools/fbdev.c $(ENGINE) $(ENGH) | $(B)/obj/
 	$(HOSTCC) -O3 -Iengine -o $@ tools/fbdev.c $(ENGINE) -lm
@@ -33,6 +37,18 @@ $(B)/fbdev-arm: tools/fbdev.c $(ENGINE) $(ENGASM) $(ENGH) | $(B)/obj/
 	$(QEMUCC) -O3 -Iengine -o $@ tools/fbdev.c $(ENGINE) $(ENGASM) -lm
 $(B)/armtest: tests/armtest.c $(ENGINE) $(ENGASM) $(ENGH) | $(B)/obj/
 	$(QEMUCC) -O2 -Iengine -o $@ tests/armtest.c $(ENGINE) $(ENGASM) -lm
+
+# Filmback itself, as a program: its pages as pictures, see tools/desk.c
+$(B)/desk: tools/desk.c $(APP) $(APPH) $(ENGINE) $(ENGH) VERSION | $(B)/obj/
+	$(HOSTCC) -O2 $(VER) -o $@ tools/desk.c $(APP) $(ENGINE) -lm
+$(B)/desk-san: tools/desk.c $(APP) $(APPH) $(ENGINE) $(ENGH) VERSION | $(B)/obj/
+	$(HOSTCC) -O1 -Wno-format-truncation -fsanitize=address,undefined -fno-sanitize-recover=undefined $(VER) -o $@ tools/desk.c $(APP) $(ENGINE) -lm
+# the drawings and tables that go on the card
+$(B)/mkpack: tools/mkpack.c $(DRAW) $(APPH) $(ENGINE) $(ENGH) VERSION | $(B)/obj/
+	$(HOSTCC) -O2 $(VER) -o $@ tools/mkpack.c $(DRAW) $(ENGINE) -lm
+# an EOS R raw from any picture, for the tests and the screenshots
+$(B)/mkcr3: tools/mkcr3.c | $(B)/obj/
+	$(HOSTCC) -O3 -fopenmp -o $@ tools/mkcr3.c -lm
 
 test: $(B)/fbdev $(B)/fbdev-san $(B)/fbdev-arm $(B)/armtest
 	qemu-arm $(B)/armtest 20000

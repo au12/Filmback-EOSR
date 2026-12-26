@@ -15,6 +15,8 @@
  */
 #include "can.h"
 
+const short can_units[CANS] = { 436, 100, 72 };
+
 #define COUNT(a) ((int)(sizeof(a) / sizeof *(a)))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
@@ -278,7 +280,7 @@ static void roll_out(const fb_film *f, const shape *s, uint8_t *flat)
     }
 }
 
-void can_draw(const fb_film *f, int h, uint32_t *px, void *room)
+int can_draw(const fb_film *f, int h, uint32_t *px, void *room)
 {
     shape s; can_place p; uint8_t *flat = room; uint32_t *col, *sum; uint16_t *shade; int x, y, i, k, ink[L_REAL][3]; float R, r, mid;
     const float knob_r = 0.31f; int knob_dip;
@@ -293,6 +295,7 @@ void can_draw(const fb_film *f, int h, uint32_t *px, void *room)
     }
     memset(sum, 0, (size_t)p.h * 8);
     for (x = 0; x < p.w * s.look; x++) {
+        if (fb_tick && !(x & 7) && fb_tick()) return FB_STOPPED;
         const float at = (float)x + 0.5f - mid, nx = at / R, bx = at / r; const int lx = whole(mid + r * 0.985f);
         memset(col, 0, (size_t)(s.H + 4 * s.look) * 4);
         if (x >= lx && x < lx + s.lip) {                    /* the slot's lip: the label folded around it */
@@ -351,4 +354,5 @@ void can_draw(const fb_film *f, int h, uint32_t *px, void *room)
         }
         memset(sum, 0, (size_t)p.h * 8);
     }
+    return FB_OK;
 }

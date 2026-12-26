@@ -319,6 +319,13 @@ void d_image(int x, int y, const image *p)
     for (i = MAX(-y0, 0); i < p->h && y0 + i < page.h; i++) memcpy(page.px + (y0 + i) * page.pitch + x0 + a, p->px + i * p->w + a, (size_t)n * 4);
 }
 
+void d_image_in(int x, int y, int w, int h, const image *p)
+{
+    const int x0 = d_dots(x), y0 = d_dots(y), wide = d_dots(w), high = d_dots(h), dx = MAX((wide - p->w) / 2, 0), dy = MAX((high - p->h) / 2, 0), n = MIN(MIN(p->w, wide), page.w - x0 - dx); int i;
+    if (!p->px || x0 < 0 || n <= 0) return;
+    for (i = 0; i < p->h && i < high; i++) if (y0 + dy + i >= 0 && y0 + dy + i < page.h) memcpy(page.px + (y0 + dy + i) * page.pitch + x0 + dx, p->px + i * p->w, (size_t)n * 4);
+}
+
 void d_image_over(int x, int y, const image *p, int dim)
 {
     int i, k; const int x0 = d_dots(x), y0 = d_dots(y), end = MIN(p->w, page.w - x0);
@@ -394,4 +401,53 @@ void d_film_words(int x, int y, int h, const char *film, int number)
     t[i] = 0;
     d_text(x + MM(h, 64), y + MM(h, 16), size, light, t);
     d_text(x + MM(h, 220), y + MM(h, 16), size, light, "SAFETY FILM");
+}
+
+/* ---------------------------------------------------------- the darkroom */
+
+/* Rows y0 to y1 of a picture that lies in the middle of a box. */
+void d_image_rows(int x, int y, int w, int h, const image *p, int from, int to)
+{
+    const int x0 = d_dots(x) + MAX((d_dots(w) - p->w) / 2, 0), top = d_dots(y) + MAX((d_dots(h) - p->h) / 2, 0), n = MIN(p->w, page.w - x0); int i;
+    if (!p->px || n <= 0) return;
+    for (i = MAX(from - top, 0); i < p->h && top + i < MIN(to, page.h); i++) if (top + i >= 0) memcpy(page.px + (top + i) * page.pitch + x0, p->px + i * p->w, (size_t)n * 4);
+}
+
+/* In red light, from line on downward, further down darker. line, soft: units from the top of the box;
+ * soft: how much of it is in between. much: how dark, 256: all of it. */
+void d_red_rows(int x, int y, int w, int h, int line, int soft, int much, int from, int to)
+{
+    const int x0 = MAX(d_dots(x), 0), x1 = MIN(d_dots(x + w), page.w), top = d_dots(y), high = d_dots(h), at = line < 0 ? -(1 << 20) : d_dots(line), blur = MAX(d_dots(soft), 1); int i, k;
+    for (i = MAX(from, MAX(top, 0)); i < MIN(MIN(to, top + high), page.h); i++) {
+        const int in = i - top - at; uint32_t *o = page.px + i * page.pitch; uint32_t part, light;
+        if (in <= -blur) continue;
+        part = in >= blur ? 256 : (uint32_t)((in + blur) * 128 / blur);        /* how much of it is red already */
+        if (part < 256) part = part * part * (768 - 2 * part) >> 16;
+        /* what is left of the light: a tenth near the line, two thirds at the lower end */
+        light = (uint32_t)(256 - (26 + (high > at && at >= 0 && in > 0 ? 148 * in / MAX(high - at, 1) : line < 0 ? 60 : 0)) * much / 256);
+        for (k = x0; k < x1; k++) {
+            const uint32_t v = o[k], g = ((v >> 16 & 255) * 77 + (v >> 8 & 255) * 150 + (v & 255) * 29) >> 8, s = g * light >> 8;
+            const uint32_t red = 0x1C + (s * (0xAF - 0x14) >> 8), rest = 5 + (s * 0x19 >> 8);
+            o[k] = part >= 256 ? 0xFF000000u | red << 16 | rest << 8 | (rest * 3 >> 2) : mix(v, red << 16 | rest << 8 | (rest * 3 >> 2), part);
+        }
+    }
+}
+void d_red(int x, int y, int w, int h, int line, int soft, int much) { d_red_rows(x, y, w, h, line, soft, much, 0, page.h); }
+
+/* The whole page in one color that is brightest around one place. */
+void d_glow(int cx, int cy, uint32_t a, uint32_t b, uint32_t c)
+{
+    /* every fourth dot across and down is worked out; it changes that slowly */
+    uint32_t way[1024 / 4 + 2]; int y, x, i;
+    for (y = 0; y < page.h; y++) {
+        uint32_t *o = page.px + y * page.pitch;
+        if (y & 3) { memcpy(o, o - page.pitch, (size_t)page.w * 4); continue; }
+        for (i = 0; i <= page.w / 4; i++) {
+            const int dx = i * 4 * PAGE_W / page.w - cx, dy = y * PAGE_W / page.w - cy, d = dx * dx + dy * dy;
+            int r = 0, bit = 1 << 10; for (; bit; bit >>= 1) if ((r + bit) * (r + bit) <= d) r += bit;
+            r = limit(r - 60, 0, 700);
+            way[i] = r < 385 ? mix(a, b, (uint32_t)(r * 256 / 385)) : mix(b, c, (uint32_t)((r - 385) * 256 / 315));
+        }
+        for (x = 0; x < page.w; x++) o[x] = way[x >> 2] | 0xFF000000u;
+    }
 }
