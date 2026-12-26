@@ -135,7 +135,8 @@ roll and the frame in the description.
 
 ![All rolls](screenshots/prints.png)
 
-*Prints* lists all rolls, the newest first. What has a white border is printed. What lies on
+*Prints* lists your rolls, the newest first; the one in the camera once some of it is printed.
+What has a white border is printed. What lies on
 film still waits. SET opens the roll:
 
 - **Another film** prints all of it once more, as a roll of its own. The first prints stay.

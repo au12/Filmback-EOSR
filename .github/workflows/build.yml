@@ -58,7 +58,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi gcc-arm-linux-gnueabihf qemu-user \
-            python3-numpy python3-pil zip unzip clang lld dosfstools exfatprogs mtools busybox
+            python3-numpy python3-pil python3-docutils zip unzip clang lld dosfstools exfatprogs mtools busybox
       # Magic Lantern as its author has it: the commit in ml/CORE, and the compiler that gives his own files
       - name: Magic Lantern
         run: |
