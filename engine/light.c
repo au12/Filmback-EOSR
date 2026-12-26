@@ -168,12 +168,12 @@ int fb_light_read(fb_light *l, const fb_io *io, const fb_raw *r, uint8_t *mem, u
     used = (used + 63) & ~63u;
     rc = fb_crx_open(c, io, p, 2, mem + used, len - used);
     if (rc) return rc;
-    for (y = 0; y < p->top / 2; y++) fb_crx_next(c);
+    for (y = 0; y < p->top / 2; y++) if (fb_crx_next(c, 1, 0, gh)) return FB_STOPPED;
 
     scale = (4096u * 1024 + (uint32_t)(l->white - l->black) / 2) / (uint32_t)(l->white - l->black);     /* four samples of a color to light: x 2^-6 */
     for (y = 0; y < gh; y++) {
         line4 q;
-        fb_crx_next(c);
+        if (fb_crx_next(c, 1, y, gh)) return FB_STOPPED;
         q = look_at(c, y + p->top / 2);
         for (i = 0; i < l->n; i++) {
             const int k = gw / l->neg[i].w;
@@ -205,9 +205,8 @@ int fb_light_read(fb_light *l, const fb_io *io, const fb_raw *r, uint8_t *mem, u
             }
             cell++;
         }
-        if (!(y & 7) && io->tick(io->ctx, y, gh)) return FB_STOPPED;
     }
     /* what lies below the photo doesn't matter, but the end does: it tells whether all of it was right */
-    for (y += p->top / 2; y < p->h / 2; y++) fb_crx_next(c);
+    for (y += p->top / 2; y < p->h / 2; y++) if (fb_crx_next(c, 1, gh, gh)) return FB_STOPPED;
     return fb_crx_close(c);
 }

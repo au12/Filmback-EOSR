@@ -107,3 +107,5 @@ fb_tile_glow_arm:
         bne     1b
         ldmfd   sp!, {r1, r4-r11, pc}
         .size   fb_tile_glow_arm, . - fb_tile_glow_arm
+
+        .section .note.GNU-stack, "", %progbits

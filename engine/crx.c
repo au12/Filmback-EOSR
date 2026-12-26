@@ -117,13 +117,13 @@ static int expect(int a, int b, int c)
 }
 
 /* The part of a line that needs nothing special, as far as it goes: up to n
- * samples, no flat spots, no code longer than 16 bits, two bytes of the stream for
- * each sample there already. Returns how many it did. up and to: the same place in
- * the line above and in this one, with what is to the left of it at [-1]. */
+ * samples in steps of six, no flat spots, no code longer than 16 bits, two bytes of
+ * the stream for each sample there already. Returns how many it did. up and to: the
+ * same place in the line above and in this one, with what is to the left of it at [-1]. */
 int fb_crx_run_c(fb_bits *s, const uint16_t *up, uint16_t *to, int n)
 {
     fb_bits q = *s; int a = to[-1], c = up[-1], b = up[0], i;
-    for (i = 0; i < n; i++) {
+    for (n -= n % 6, i = 0; i < n; i++) {
         int d = up[i + 1], z; uint32_t v;
         if (a == b && b == d) break;
         z = q.acc >> 16 ? __builtin_clz(q.acc) : 16;
@@ -133,7 +133,7 @@ int fb_crx_run_c(fb_bits *s, const uint16_t *up, uint16_t *to, int n)
         q.have -= z + q.k + 1;
         if (q.have < 0) { q.acc |= (uint32_t)(q.p[0] << 8 | q.p[1]) << -q.have; q.p += 2; q.have += 16; }
         a = expect(a, b, c) + unfold(v);
-        to[i] = (uint16_t)a; a &= 0xFFFF;
+        to[i] = (uint16_t)a;
         q.k = adapt(q.k, (v + 2 * (uint32_t)iabs(d - b)) >> 1, 15);
         c = b; b = d;
     }
@@ -148,7 +148,7 @@ static void line(fb_crx *c, fb_stream *s, const uint16_t *up, uint16_t *to, int 
     to[-1] = up[0];
     while (i < n - 1) {
         m = FB_MIN(n - 1 - i, (int)(s->b.lim - s->b.p) / 2);
-        if (m > 0) i += fb_crx_run(&s->b, up + i, to + i, m);
+        if (m > 5) i += fb_crx_run(&s->b, up + i, to + i, m);
         if (i == n - 1) break;
         /* one the long way */
         a = to[i - 1]; b = up[i]; d = up[i + 1];
@@ -324,18 +324,28 @@ static int32_t *next_wave(fb_crx *c, fb_wave *w, int j)
     return v->even;
 }
 
-/* The next line of every color: two rows of the picture. */
-void fb_crx_next(fb_crx *c)
+/* The next n lines of one color of one tile. */
+static void some_lines(fb_crx *c, int t, int n)
 {
-    const int top = (1 << c->pack->bits) - 1; int t, i;
-    for (t = 0; t < c->tiles * 4; t++) {
-        if (!c->pack->levels) { next_line(c, &c->s[t]); continue; }
-        {
-            const int32_t *p = next_wave(c, &c->wave[t], c->pack->levels - 1); uint16_t *to = c->line[t] + (c->y % c->keep) * c->pitch;
-            for (i = 0; i < c->tile[t >> 2].w; i++) { int v = p[i] + (top + 1) / 2; to[i] = (uint16_t)FB_CLAMP(v, 0, top); }
-        }
+    const int top = (1 << c->pack->bits) - 1; int i, y;
+    if (!c->pack->levels) { while (n-- > 0) next_line(c, &c->s[t]); return; }
+    for (y = c->y; y < c->y + n; y++) {
+        const int32_t *p = next_wave(c, &c->wave[t], c->pack->levels - 1); uint16_t *to = c->line[t] + (y % c->keep) * c->pitch;
+        for (i = 0; i < c->tile[t >> 2].w; i++) { int v = p[i] + (top + 1) / 2; to[i] = (uint16_t)FB_CLAMP(v, 0, top); }
     }
-    c->y++;
+}
+
+/* The next n lines of every color, at most c->keep: two rows of the picture each. One color's
+ * after another's, so that the line above is still in the processor's cache. */
+int fb_crx_next(fb_crx *c, int n, int done, int total)
+{
+    int t;
+    for (t = 0; t < c->tiles * 4; t++) {
+        some_lines(c, t, n);
+        if (c->io->tick(c->io->ctx, done, total)) return FB_STOPPED;
+    }
+    c->y += n;
+    return FB_OK;
 }
 
 /* ------------------------------------------------------------- the lists */

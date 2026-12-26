@@ -1,8 +1,9 @@
 /*
- * clean.S - the quick look for hot pixels, and evening out specks of color,
- * for ARM946E-S.
+ * clean.S - the quick look for hot pixels, evening out specks of color, and
+ * steadying colors with the small raw's.
  *
- * The same results as fb_spot_look_c and fb_tile_calm_c in clean.c.
+ * The same results as fb_spot_look_c and fb_tile_calm_c in clean.c, and
+ * fb_tile_steady_c in steady.c.
  *
  * GPL-2.0-or-later. Part of Filmback.
  */
@@ -172,3 +173,127 @@ fb_tile_calm_arm:
         orr     d, d, u, lsl #16
         mov     pc, lr
         .size   fb_tile_calm_arm, . - fb_tile_calm_arm
+        .unreq  c
+        .unreq  left
+        .unreq  row
+        .unreq  mid
+        .unreq  off
+        .unreq  keep
+        .unreq  back
+        .unreq  top
+        .unreq  l
+        .unreq  v
+        .unreq  d
+        .unreq  u
+
+/* ------------------------------------------------------------------------
+ * void fb_tile_steady_arm(fb_tile *t, int half, const uint32_t *a, const uint32_t *b, uint32_t hold)
+ *
+ * On the stack: four times what the colors are at the left end of this row, in
+ * its middle and at its right end; what each of them changes from row to row; and
+ * a word to put something down.
+ */
+c       .req r0
+left    .req r1
+row     .req r2
+top     .req r3
+at      .req r4                         @ the small raw's color here, x 16
+step    .req r5
+mid     .req r6
+off     .req r7
+back    .req r8
+half    .req r9                         @ 0x0FFF0FFF
+v       .req r10
+d       .req r11
+u       .req r12
+
+.macro  STEADY
+        ldr     v, [c, #4]!
+        and     u, half, at, lsr #4
+        add     at, at, step
+        sub     d, u, v
+        add     d, d, mid
+        tst     d, off
+        blne    8f
+        add     v, v, d
+        sub     v, v, back
+        str     v, [c]
+.endm
+
+        .global fb_tile_steady_arm
+        .type   fb_tile_steady_arm, %function
+        .balign 32
+fb_tile_steady_arm:
+        stmfd   sp!, {r0, r4-r11, lr}
+        ldr     r12, [sp, #40]          @ hold
+        sub     sp, sp, #32
+        ldmia   r2, {r4, r5, r6}
+        ldmia   r3, {r7, r8, r9}
+        sub     r7, r7, r4
+        sub     r8, r8, r5
+        sub     r9, r9, r6
+        mov     r4, r4, lsl #2
+        mov     r5, r5, lsl #2
+        mov     r6, r6, lsl #2
+        stmia   sp, {r4-r9}
+        cmp     r1, #0
+        add     left, r0, #T_LEFT + 48
+        addne   left, left, #88
+        mov     top, r12, lsl #1
+        sub     top, top, #1
+        orr     off, top, top, lsl #16
+        mvn     off, off
+        orr     back, r12, r12, lsl #16
+        sub     mid, back, #0x08000000
+        sub     mid, mid, #0x00000800
+        mvn     half, #0xF0000000
+        bic     half, half, #0x0000F000
+        mov     row, #4
+        add     c, r0, #T_CHROMA + 40
+1:      ldmia   sp, {v, d, u}
+        mov     at, v, lsl #2
+        sub     step, d, v
+        sub     u, u, d
+        str     u, [sp, #24]
+.rept 4
+        STEADY
+.endr
+        ldr     step, [sp, #24]
+.rept 4
+        STEADY
+.endr
+        str     v, [left], #8
+        ldmia   sp, {r4, r5, r10, r11, r12, lr}
+        add     r4, r4, r11
+        add     r5, r5, r12
+        add     r10, r10, lr
+        stmia   sp, {r4, r5, r10}
+        subs    row, row, #1
+        add     c, c, #8
+        bne     1b
+
+        /* the last row, for the tile below */
+        add     sp, sp, #32
+        ldr     r12, [sp], #4
+        sub     c, c, #36
+        ldmia   c, {r4-r11}
+        ldr     r12, [r12, #T_CLINE]
+        stmia   r12, {r4-r11}
+        ldmfd   sp!, {r4-r11, pc}
+
+        /* Too much in one half or in both: no more than top, no less than 0. */
+8:      mov     u, d, asr #16
+        mov     d, d, lsl #16
+        movs    d, d, asr #16
+        movmi   d, #0
+        cmp     d, top
+        movgt   d, top
+        cmp     u, #0
+        movmi   u, #0
+        cmp     u, top
+        movgt   u, top
+        orr     d, d, u, lsl #16
+        mov     pc, lr
+        .size   fb_tile_steady_arm, . - fb_tile_steady_arm
+
+        .section .note.GNU-stack, "", %progbits

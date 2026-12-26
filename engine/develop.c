@@ -68,6 +68,7 @@ typedef struct {
     fb_light  light;
     fb_stamp  stamp; int stamped;
     int       cols, rows, my;
+    struct { int odd, at; } row[ROWS];  /* the block's rows: which kind, and where their lines are */
     uint8_t  *outs; uint32_t chunk;     /* the buffers for the file, and how large the pieces are that go to the card */
     fb_job    write[OUTS]; int cur; uint32_t file_off; int write_failed;
     uint32_t  head;                     /* bytes before the picture data  */
@@ -165,26 +166,21 @@ static FB_RENDER void fetch_slowly(const work *k, uint16_t *o, int x, int line, 
 {
     const fb_pack *p = k->pack;
     for (; n > 0; n--, x++, o++) {
-        const int c = x < 0 ? -x : x >= p->w ? 2 * (p->w - 1) - x : x, t = c / p->tile_w, at = odd * 2 + (c & 1); const uint32_t v = fb_crx_line(&k->crx, t, at, line)[(c - k->crx.tile[t].x) >> 1];
+        const int c = x < 0 ? -x : x >= p->w ? 2 * (p->w - 1) - x : x, t = c / p->tile_w, at = odd * 2 + (c & 1); const uint32_t v = fb_crx_from(&k->crx, t, at, line)[(c - k->crx.tile[t].x) >> 1];
         *o = FB_CHAN(k->table[at], v);
     }
 }
 
-/* The next columns for the block: n of them from x on, both in the raw; y is its first row. */
+/* The next columns for the block: n of them from x on, in the raw; y is its first row. */
 static FB_RENDER void fetch_block(work *k, uint16_t *b, int x, int y, int n)
 {
-    const fb_pack *p = k->pack; const int t = x < 0 ? 0 : x / p->tile_w, tx = k->crx.tile[t].x, inside = x >= 0 && x + n <= p->w && x + n <= tx + k->crx.tile[t].w * 2; int i, r, odd;
-    const int px = x - p->left;
+    const fb_pack *p = k->pack; const int t = x < 0 ? 0 : x / p->tile_w, tx = k->crx.tile[t].x, inside = x >= 0 && x + n <= p->w && x + n <= tx + k->crx.tile[t].w * 2, px = x - p->left; int i;
     for (i = k->my < 0 ? 0 : 4; i < ROWS; i++) {
-        uint16_t *o = b + i * FB_STRIDE;
-        r = y + i;
-        if (k->my < 0 && r < 0) r = r < -3 ? r & 1 : -r;                /* nobody needs the ones farther up */
-        if (r >= p->h) r = 2 * (p->h - 1) - r;
-        odd = r & 1;
+        uint16_t *o = b + i * FB_STRIDE; const int odd = k->row[i].odd, at = k->row[i].at;
         if (inside) {
             const int a = odd * 2 + (x & 1), c = a ^ 1;
-            fetch(o, fb_crx_line(&k->crx, t, a, r >> 1) + ((x - tx) >> 1), fb_crx_line(&k->crx, t, c, r >> 1) + ((x + 1 - tx) >> 1), n, k->table[a], k->table[c]);
-        } else fetch_slowly(k, o, x, r >> 1, odd, n);
+            fetch(o, fb_crx_from(&k->crx, t, a, at) + ((x - tx) >> 1), fb_crx_from(&k->crx, t, c, at) + ((x + 1 - tx) >> 1), n, k->table[a], k->table[c]);
+        } else fetch_slowly(k, o, x, at, odd, n);
         if (k->stamped) fb_stamp_row(&k->stamp, o, px, y + i - p->top, n, k->t->lit);
     }
     /* the first rows were in the strip above, and any hot pixels in them are gone already */
@@ -266,7 +262,13 @@ static FB_PRINT int code_pieces(work *k, const piece *pc, int m0, int m1)
 /* A strip of 16 rows. Row -1 leaves the first two rows of green to the next one. */
 static int strip(work *k)
 {
-    const fb_pack *p = k->pack; const int y = p->top + k->my * 16, cols = k->cols; uint16_t *b = k->block; int m0, m1, i, rc = FB_OK;
+    const fb_pack *p = k->pack; const int y = p->top + k->my * 16, cols = k->cols; uint16_t *b = k->block; int m0, m1, i, r, rc = FB_OK;
+    for (i = 0; i < ROWS; i++) {
+        r = y + i;
+        if (k->my < 0 && r < 0) r = r < -3 ? r & 1 : -r;                /* nobody needs the ones farther up */
+        if (r >= p->h) r = 2 * (p->h - 1) - r;
+        k->row[i].odd = r & 1; k->row[i].at = (r >> 1) % k->crx.keep * k->crx.pitch;
+    }
     for (i = 0; i < 2; i++) {
         /* two dots farther on, as is what green makes */
         if (k->light.map) {
@@ -359,18 +361,16 @@ static int strips(work *k, int line)
 {
     const fb_pack *p = k->pack; fb_crx *c = &k->crx; int rc;
     for (k->my = -1; k->my < k->rows; k->my++) {
-        for (; line * 2 < FB_MIN(p->top + k->my * 16 + ROWS, p->h); line++) {
-            fb_crx_next(c);
-            k->r->check = k->r->check * 31 + fb_crx_line(c, 0, 0, line)[c->tile[0].w / 2] + fb_crx_line(c, c->tiles - 1, 3, line)[c->tile[c->tiles - 1].w - 1];
-            if (k->io->tick(k->io->ctx, FB_MAX(k->my, 0), k->rows)) return FB_STOPPED;
-        }
+        const int upto = FB_MIN(p->top + k->my * 16 + ROWS, p->h) / 2;
+        if (upto > line && fb_crx_next(c, upto - line, FB_MAX(k->my, 0), k->rows)) return FB_STOPPED;
+        for (; line < upto; line++) k->r->check = k->r->check * 31 + fb_crx_line(c, 0, 0, line)[c->tile[0].w / 2] + fb_crx_line(c, c->tiles - 1, 3, line)[c->tile[c->tiles - 1].w - 1];
         if (c->failed) return FB_E_READ;
         rc = strip(k);
         if (rc) return rc;
         if (k->my >= 0 && !k->neg) view_row(k, &k->view, k->my, k->cols, k->rows);
     }
     /* did the numbers come out even? */
-    for (; line * 2 < p->h; line++) fb_crx_next(c);
+    for (; line * 2 < p->h; line++) if (fb_crx_next(c, 1, k->rows, k->rows)) return FB_STOPPED;
     k->r->stage = 4;
     return fb_crx_close(c);
 }
@@ -429,8 +429,8 @@ int fb_develop(const fb_work *w, const fb_io *io, const fb_tables *t,
     r->stage = 3;
 
     /* ---- the first rows are the sensor's covered edge */
-    for (i = 0; i < ROWS / 2; i++) fb_crx_next(&k->crx);
-    rc = to_scale(k, t->tone, gain, gr, gb, ROWS / 2);
+    rc = fb_crx_next(&k->crx, ROWS / 2, 0, k->rows);
+    if (!rc) rc = to_scale(k, t->tone, gain, gr, gb, ROWS / 2);
     if (rc) return rc;
 
     /* ---- the print's header */
@@ -479,7 +479,7 @@ int fb_develop(const fb_work *w, const fb_io *io, const fb_tables *t,
  * where the film would come. neg has to be as large as the photo in it. */
 int fb_dots(const fb_work *w, const fb_io *io, const fb_raw *raw, fb_neg *neg)
 {
-    static fb_result r; work *k = (work *)(void *)w->mem; const uint32_t used = (sizeof(work) + 63) / 64 * 64; uint32_t gr, gb; int rc, i;
+    static fb_result r; work *k = (work *)(void *)w->mem; const uint32_t used = (sizeof(work) + 63) / 64 * 64; uint32_t gr, gb; int rc;
     if (w->len < fb_need()) return FB_E_MEMORY;
     memset(k, 0, sizeof *k); memset(&r, 0, sizeof r);
     r.raw = *raw; k->io = io; k->r = &r; k->neg = neg; k->pack = &r.raw.small;
@@ -489,7 +489,7 @@ int fb_dots(const fb_work *w, const fb_io *io, const fb_raw *raw, fb_neg *neg)
     fb_balance(raw, 0, &gr, &gb);
     rc = fb_crx_open(&k->crx, io, k->pack, ROWS / 2, w->mem + used, w->len - used);
     if (rc) return rc;
-    for (i = 0; i < ROWS / 2; i++) fb_crx_next(&k->crx);
-    rc = to_scale(k, NULL, 4096, gr, gb, ROWS / 2);
+    rc = fb_crx_next(&k->crx, ROWS / 2, 0, k->rows);
+    if (!rc) rc = to_scale(k, NULL, 4096, gr, gb, ROWS / 2);
     return rc ? rc : strips(k, ROWS / 2);
 }

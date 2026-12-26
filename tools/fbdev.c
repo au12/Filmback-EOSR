@@ -71,7 +71,7 @@ static int unpack(const fb_work *w, const fb_io *io, FILE *out, int small)
     if (rc) return rc;
     row = malloc((size_t)p->w * 4);
     for (y = 0; y < p->h / 2; y++) {
-        fb_crx_next(&c);
+        fb_crx_next(&c, 1, 0, 1);
         for (t = 0; t < c.tiles; t++) for (i = 0; i < 4; i++) {
             const uint16_t *l = fb_crx_line(&c, t, i, y); uint16_t *o = row + (i >> 1) * p->w + c.tile[t].x + (i & 1);
             for (x = 0; x < c.tile[t].w; x++) o[2 * x] = l[x];

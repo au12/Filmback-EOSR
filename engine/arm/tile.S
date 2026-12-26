@@ -555,3 +555,5 @@ two     .req lr                         @ 0x00FF00FF
         .unreq  nb
         .unreq  two
         .size   fb_tile_render_arm, . - fb_tile_render_arm
+
+        .section .note.GNU-stack, "", %progbits

@@ -77,12 +77,13 @@ typedef struct {
 } fb_crx;
 
 int  fb_crx_open(fb_crx *c, const fb_io *io, const fb_pack *p, int keep, uint8_t *mem, uint32_t len);
-void fb_crx_next(fb_crx *c);            /* unpacks the next line of every color */
+int  fb_crx_next(fb_crx *c, int n, int done, int total);        /* unpacks the next n lines of every color; the rest is for tick() */
 int  fb_crx_close(fb_crx *c);           /* did it come out even? */
 /* Line y of a color of a tile, one of the last c->keep. Colors: 0 and 1 are the two of
  * the raw's even rows, 2 and 3 those of the odd ones, from the left. In the file red comes
  * first and blue last wherever they lie; cfa is where red does. */
 static inline const uint16_t *fb_crx_line(const fb_crx *c, int tile, int color, int y) { return c->line[tile * 4 + (color ^ c->pack->cfa)] + (y % c->keep) * c->pitch; }
+static inline const uint16_t *fb_crx_from(const fb_crx *c, int tile, int color, int at) { return c->line[tile * 4 + (color ^ c->pack->cfa)] + at; }     /* the same, where at = y % c->keep * c->pitch: dividing is slow */
 
 /* the loop that matters, in C and in ARM assembly */
 int fb_crx_run_c(fb_bits *s, const uint16_t *up, uint16_t *to, int n);

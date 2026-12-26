@@ -491,3 +491,5 @@ flush:  rsb     t0, room, #0
         mov     pc, lr
         .ltorg
         .size   fb_huff_arm, . - fb_huff_arm
+
+        .section .note.GNU-stack, "", %progbits

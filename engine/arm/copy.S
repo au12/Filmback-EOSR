@@ -19,3 +19,5 @@ fb_copy_arm:
         bgt     1b
         ldmfd   sp!, {r4-r9, pc}
         .size   fb_copy_arm, . - fb_copy_arm
+
+        .section .note.GNU-stack, "", %progbits
