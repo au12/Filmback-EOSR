@@ -12,6 +12,7 @@ the letters are as sharp as they should be, whether the camera stays awake for a
 - **Print one while the roll waits, without leaving the photo.** Today the darkroom opens for it.
 - **Sharp pages:** the display has 1024 x 682 dots for a page and gets 720 x 480 through Magic
   Lantern's layer. There is a way to all of them, made and switched off: nobody has tried it on a camera.
+- **C-RAW in less time.** It takes twice as long as RAW. Its last steps are still in C; RAW's are in assembly.
 - **Both cores.** The EOS R has a second processor core that does little while you look at Filmback. A
   print could take half as long. Nobody has run a program of their own on it yet.
 - **An example photo for each film,** made beforehand, next to your own.

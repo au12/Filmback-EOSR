@@ -125,6 +125,21 @@ def test_first_roll(t):
     t.say(f"five prints of 3 megapixels in {took} s; the longest stretch {s.stretch / 10} ms")
 
 
+def test_set_as_the_last_print_ends(t):
+    """The page still says Stop then. SET opens the contact sheet, whenever it comes."""
+    r = loaded(t, shots=1, phone=True)
+    r.open()
+    to(r, 1)
+    r("press set", "run 400")
+    if r.page == "sheet":
+        r.press("set", wait=False)
+    while r.working:
+        r("run 1")
+    pages = [x for x in r("moments 0 640 16 | press set; run 900; state") if "page=" in x]
+    wrong = [i * 16 for i, x in enumerate(pages) if "page=sheet" not in x]
+    t(len(pages) == 40 and not wrong, "SET, right after the last print", wrong)
+
+
 def test_settings_are_in_the_prints(t):
     for what, more in (({1: 1}, ("--phone",)), ({1: 1, 2: 1, 4: 1, 5: 1}, ("--phone", "--wb", "film", "--no-glow", "--stamp", "1")),
                        ({1: 1, 3: 1, 4: 2, 5: 2}, ("--phone", "--auto", "--no-grain", "--stamp", "2")), ({3: 1, 4: 3, 5: 3}, ("--auto", "--no-grain", "--no-glow", "--stamp", "3"))):

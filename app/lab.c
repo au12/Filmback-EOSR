@@ -42,7 +42,7 @@ int lab_waiting(int *rolls)
 /* Seconds for so many frames: as it was the last time, or as it has been worked out. */
 int lab_guess(int frames)
 {
-    const int phone = st.set.size == FB_PHONE, tenths = st.set.ms[phone] ? st.set.ms[phone] : phone ? 25 : 220;
+    const int phone = st.set.size == FB_PHONE, tenths = st.set.ms[phone] ? st.set.ms[phone] : phone ? 48 : 280;
     return (frames * tenths + 9) / 10;
 }
 

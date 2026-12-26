@@ -180,7 +180,10 @@ static int key(int k)
         if (!working()) ui_only(&home); else if (asking) act(GO_ON); else act(STOP);
         return 1;
     }
-    if (!working() && ui_at != SEE) ui_at = SEE;
+    if (!working() && ui_at != SEE) {   /* it has just ended, and the page still says Stop */
+        ui_at = SEE;
+        if (k == K_SET) { act(SEE); return 1; }
+    }
     return k == K_PLAY || (!asking && k != K_SET);
 }
 
