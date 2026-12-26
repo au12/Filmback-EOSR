@@ -192,7 +192,8 @@ static FB_RENDER void fetch_block(work *k, uint16_t *b, int x, int y, int n)
 /* What green has made, as dots of a negative instead of a print. */
 static FB_RENDER void keep_dots(const work *k, int mx, int up)
 {
-    const int x0 = mx * 16, y0 = k->my * 16 + up * 8, wide = FB_MIN(k->neg->w - x0, 16) / 2, high = FB_MIN(k->neg->h - y0, 8) / 2; int x, y;
+    const int x0 = mx * 16 - k->neg->left, y0 = k->my * 16 + up * 8 - k->neg->top, wide = FB_MIN(k->neg->w - x0, 16) / 2, high = FB_MIN(k->neg->h - y0, 8) / 2; int x, y;
+    if (x0 < 0 || y0 < 0) return;
     for (y = 0; y < high; y++) {
         const uint32_t *p = k->tile.chroma + y * 10, *g = k->tile.green + y * 18; fb_dot *o = k->neg->dots + (y0 + y * 2) * k->neg->w + x0;
         for (x = 0; x < wide; x++, p++, g++, o += 2) {
@@ -475,16 +476,16 @@ int fb_develop(const fb_work *w, const fb_io *io, const fb_tables *t,
     return rc;
 }
 
-/* All the dots of the small raw as a negative: what fb_develop() does up to
- * where the film would come. neg has to be as large as the photo in it. */
+/* All the dots of the small raw as a negative, or a piece of them: what fb_develop() does
+ * up to where the film would come. */
 int fb_dots(const fb_work *w, const fb_io *io, const fb_raw *raw, fb_neg *neg)
 {
     static fb_result r; work *k = (work *)(void *)w->mem; const uint32_t used = (sizeof(work) + 63) / 64 * 64; uint32_t gr, gb; int rc;
     if (w->len < fb_need()) return FB_E_MEMORY;
     memset(k, 0, sizeof *k); memset(&r, 0, sizeof r);
     r.raw = *raw; k->io = io; k->r = &r; k->neg = neg; k->pack = &r.raw.small;
-    if (!k->pack->w || neg->w != k->pack->out_w || neg->h != k->pack->out_h || k->pack->out_w > FB_MAX_W) return FB_E_LAYOUT;
-    k->cols = (neg->w + 15) / 16; k->rows = (neg->h + 15) / 16;
+    if (!k->pack->w || neg->left + neg->w > k->pack->out_w || neg->top + neg->h > k->pack->out_h || (neg->left | neg->top) & 15 || k->pack->out_w > FB_MAX_W) return FB_E_LAYOUT;
+    k->cols = (k->pack->out_w + 15) / 16; k->rows = (neg->top + neg->h + 15) / 16;
     fb_levels(raw, &r.black, &r.white);
     fb_balance(raw, 0, &gr, &gb);
     rc = fb_crx_open(&k->crx, io, k->pack, ROWS / 2, w->mem + used, w->len - used);

@@ -19,8 +19,13 @@ int fb_negative(const fb_work *w, const fb_io *io, fb_raw *r, fb_neg *neg, int n
     if (rc) return rc;
     if (!r->small.w) return FB_E_LAYOUT;
     for (i = 0; i < n; i++) {
+        if (!neg[i].h) {
+            const int by = neg[i].w;
+            if (r->small.out_w > 1620 || r->small.out_h > 1080) return FB_E_LAYOUT;        /* there is no room for more */
+            neg[i].w = (uint16_t)(r->small.out_w / by); neg[i].h = (uint16_t)(r->small.out_h / by);
+        }
         if (neg[i].light) l.map = neg[i].light;
-        if (neg[i].w == r->small.out_w) all = i; else if (l.n < 4) some[l.n++] = neg[i];
+        if (neg[i].w == r->small.out_w || neg[i].all_w) all = i; else if (l.n < 4) some[l.n++] = neg[i];
     }
     l.neg = some;
     fb_levels(r, &l.black, &l.white);
@@ -71,17 +76,19 @@ static inline uint32_t color(const fb_tables *t, int clip, int g, int r, int b)
 
 /* Along one side of the picture: which dot of the negative, how far towards the
  * next one, and which way that is. step: from one to the next on this axis, below zero if
- * it runs backwards. */
+ * it runs backwards. off, have: which of all the dots there are. */
 typedef struct { int32_t at; uint32_t part; } place;
 
-static void places(place *p, int n, int32_t from, int32_t len, int dots, int step, int back, int bits)
+static void places(place *p, int n, int32_t from, int32_t len, int dots, int off, int have, int step, int back, int bits)
 {
     int i; const int64_t whole = (int64_t)dots << bits;
     for (i = 0; i < n; i++) {
         /* the middle of dot i, in dots of the negative */
         int32_t x = (int32_t)((((int64_t)from * (2 * n) + (int64_t)len * (2 * i + 1)) * whole / (2 * n)) >> 16) - (1 << (bits - 1));
         x = FB_CLAMP(x, 0, ((dots - 1) << bits) - 1);
-        p[i].at = (back ? dots - 1 - (x >> bits) : x >> bits) * step; p[i].part = (uint32_t)x & ((1u << bits) - 1);
+        p[i].part = (uint32_t)x & ((1u << bits) - 1);
+        x = (back ? dots - 1 - (x >> bits) : x >> bits) - off;
+        p[i].at = FB_CLAMP(x, back, have - 2 + back) * step;
     }
 }
 
@@ -95,13 +102,14 @@ typedef struct {
 } shown;
 _Static_assert(sizeof(shown) <= FB_SHOW_ROOM, "FB_SHOW_ROOM is too small");
 
-FB_RENDER void fb_show(const fb_tables *t, const fb_neg *n, const fb_seen *s, const fb_opts *o, const fb_part *part, const fb_pic *p, void *room)
+FB_RENDER int fb_show(const fb_tables *t, const fb_neg *n, const fb_seen *s, const fb_opts *o, const fb_part *part, const fb_pic *p, void *room)
 {
     shown *k = room; const int turned = s->orientation == 6 || s->orientation == 8, back_x = s->orientation == 3 || s->orientation == 6, back_y = s->orientation == 3 || s->orientation == 8;
     const int dx = turned ? n->w : 1, dy = turned ? 1 : n->w;           /* what a step across and down is in the negative */
     const int sx = back_x ? -dx : dx, sy = back_y ? -dy : dy, mdx = turned ? FB_LIGHT_W : 1, mdy = turned ? 1 : FB_LIGHT_W, msx = back_x ? -mdx : mdx, msy = back_y ? -mdy : mdy;
+    const int all_w = n->all_w ? n->all_w : n->w, all_h = n->all_w ? n->all_h : n->h;
     const int wb = o->wb && t->wb && t->wb <= 6 && s->gain[t->wb - 1][0]; int x, y, clip, glow, tint[3]; uint32_t gain;
-    if (p->w > 1024 || p->h > 1024 || p->w < 1 || p->h < 1) return;
+    if (p->w > 1024 || p->h > 1024 || p->w < 1 || p->h < 1) return FB_E_MEMORY;
 
     gain = fb_all_light(o->ev + (o->auto_ev ? s->meter : 0), s->base);
     fb_brighter(k->level[0], wb ? gain * (s->gain[t->wb - 1][0] >> 2) >> 10 : gain);
@@ -109,19 +117,20 @@ FB_RENDER void fb_show(const fb_tables *t, const fb_neg *n, const fb_seen *s, co
     fb_brighter(k->level[2], wb ? gain * (s->gain[t->wb - 1][1] >> 2) >> 10 : gain);
     clip = fb_e_of(gain << 4) - 32;
 
-    places(k->x, p->w, part->x, part->w, turned ? n->h : n->w, dx, back_x, 8);
-    places(k->y, p->h, part->y, part->h, turned ? n->w : n->h, dy, back_y, 8);
+    places(k->x, p->w, part->x, part->w, turned ? all_h : all_w, turned ? n->top : n->left, turned ? n->h : n->w, dx, back_x, 8);
+    places(k->y, p->h, part->y, part->h, turned ? all_w : all_h, turned ? n->left : n->top, turned ? n->w : n->h, dy, back_y, 8);
     glow = n->light && t->has_glow && !o->no_glow;
     if (glow) {
         memcpy(k->map, n->light, sizeof k->map);
         glow = fb_glow_make(t, k->map, gain, (void *)(((uintptr_t)k->room + 7) & ~(uintptr_t)7));
-        places(k->mx, p->w, part->x, part->w, turned ? FB_LIGHT_H : FB_LIGHT_W, mdx, back_x, 8);
-        places(k->my, p->h, part->y, part->h, turned ? FB_LIGHT_W : FB_LIGHT_H, mdy, back_y, 8);
+        places(k->mx, p->w, part->x, part->w, turned ? FB_LIGHT_H : FB_LIGHT_W, 0, turned ? FB_LIGHT_H : FB_LIGHT_W, mdx, back_x, 8);
+        places(k->my, p->h, part->y, part->h, turned ? FB_LIGHT_W : FB_LIGHT_H, 0, turned ? FB_LIGHT_W : FB_LIGHT_H, mdy, back_y, 8);
         for (x = 0; x < 3; x++) tint[x] = t->hal_tint[x] + FB_E_ZERO + FB_LIT_LOW - FB_GLOW_NONE;
     }
 
     for (y = 0; y < p->h; y++) {
         const fb_dot *row = n->dots + k->y[y].at; const uint32_t down = k->y[y].part >> 5; uint32_t *out = p->at + y * p->pitch;
+        if (fb_tick && !(y & 15) && fb_tick()) return FB_STOPPED;
         for (x = 0; x < p->w; x++) {
             const fb_dot *q = row + k->x[x].at, a = q[0], b = q[sx], c = q[sy], d = q[sx + sy]; const uint32_t over = k->x[x].part >> 5;
             const uint32_t wa = (8 - over) * (8 - down), wb2 = over * (8 - down), wc = (8 - over) * down, wd = over * down;
@@ -142,4 +151,5 @@ FB_RENDER void fb_show(const fb_tables *t, const fb_neg *n, const fb_seen *s, co
             out[x] = color(t, clip, g, r, l);
         }
     }
+    return FB_OK;
 }

@@ -141,7 +141,7 @@ int main(int argc, char **argv)
     if (rc) { fprintf(stderr, "fbdev: %s: %s\n", argv[2], fb_error(rc)); remove(argv[3]); return 1; }
     f.calls = 0; t0 = now();
     if (show_w) {
-        fb_neg neg; fb_seen seen; fb_pic pic; void *room = malloc(FB_SHOW_ROOM);
+        fb_neg neg = { 0 }; fb_seen seen; fb_pic pic; void *room = malloc(FB_SHOW_ROOM);
         neg.w = q.small.out_w; neg.h = q.small.out_h;
         while (neg.w / 2 >= FB_MAX(show_w, show_h) && !(neg.w & 3) && !(neg.h & 3)) { neg.w /= 2; neg.h /= 2; }
         neg.dots = malloc((size_t)neg.w * neg.h * 4); neg.light = malloc(FB_LIGHT_W * FB_LIGHT_H);

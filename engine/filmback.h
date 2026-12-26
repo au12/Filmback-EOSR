@@ -38,6 +38,10 @@ enum {
 };
 const char *fb_error(int code);
 
+/* Baking a film and showing a photo take a while, too, but have no fb_io. They
+ * call this now and then, if there is one. 1: stop. */
+extern int (*fb_tick)(void);
+
 /* ---------------------------------------------------------- film recipe */
 
 #define FB_CURVE_MAX 20
@@ -237,8 +241,10 @@ typedef uint32_t fb_dot;
 
 typedef struct {
     fb_dot  *dots;                      /* w x h, as the sensor lies in the camera */
-    uint16_t w, h;
     uint8_t *light;                     /* FB_LIGHT_W x FB_LIGHT_H bytes, or NULL: without glow */
+    uint16_t w, h;
+    uint16_t left, top, all_w, all_h;   /* if it is only a piece of all the dots of the small raw: where it begins,
+                                           in steps of 16, and how large that is. all_w 0: it isn't */
 } fb_neg;
 
 /* What is known of the photo besides. */
@@ -249,7 +255,8 @@ typedef struct {
 } fb_seen;
 
 /* Makes n of them from one reading of the small raw, which has 1620 x 1080
- * dots. w and h say how large: all of it, half, a quarter, a sixth, ... */
+ * dots. w and h say how large: all of it, half, a quarter, a sixth, ... With h 0,
+ * w is what to divide it by, and both are filled in. */
 int fb_negative(const fb_work *w, const fb_io *io, fb_raw *r, fb_neg *neg, int n, fb_seen *s);
 
 /* A place for a picture on the screen. */
@@ -264,7 +271,7 @@ typedef struct { int32_t x, y, w, h; } fb_part;
 
 /* Lays the film over it. room: memory to work in, FB_SHOW_ROOM bytes. */
 #define FB_SHOW_ROOM (384u * 1024)
-void fb_show(const fb_tables *t, const fb_neg *n, const fb_seen *s, const fb_opts *o, const fb_part *part, const fb_pic *p, void *room);
+int fb_show(const fb_tables *t, const fb_neg *n, const fb_seen *s, const fb_opts *o, const fb_part *part, const fb_pic *p, void *room);
 
 /* ------------------------------------------------------------- cameras */
 

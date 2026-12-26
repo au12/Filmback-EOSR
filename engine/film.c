@@ -9,6 +9,8 @@
  */
 #include "fb_int.h"
 
+int (*fb_tick)(void);
+
 const char *fb_error(int code)
 {
     switch (code) {

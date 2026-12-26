@@ -385,6 +385,7 @@ int fb_film_bake(const fb_film *f, const int16_t cam_xyz[9], int dots, fb_tables
 
     /* the tone table: neutral grays, all the way along the scale */
     for (i = 0; i <= FB_TONE_N / 8; i++) {
+        if (fb_tick && !(i & 31) && fb_tick()) return FB_STOPPED;
         c[0] = c[1] = c[2] = light(FB_CLAMP(i * 8 - FB_TONE_LO, 0, 3600));
         film_color(&k, c, v);
         neutral[i] = luma(v);
@@ -400,6 +401,7 @@ int fb_film_bake(const fb_film *f, const int16_t cam_xyz[9], int dots, fb_tables
     /* the color table */
     for (g = 0; g < FB_NODES; g++) for (b = 0; b < FB_NODES; b++) for (r = 0; r < FB_NODES; r++) {
         fb_node *n = &t->node[(g * FB_NODES + b) * FB_NODES + r];
+        if (fb_tick && !r && fb_tick()) return FB_STOPPED;
         float y, at = (float)(node_g[g] + FB_TONE_LO) * 0.125f, lo, hi, e; int a, z, m, cb, cr;
         c[0] = light(node_g[g] + node_d[r]); c[1] = light(node_g[g]); c[2] = light(node_g[g] + node_d[b]);
         film_color(&k, c, v);
