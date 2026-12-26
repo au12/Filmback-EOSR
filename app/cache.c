@@ -57,6 +57,15 @@ uint8_t *cache_like(const thing *t)
     return best < 0 ? NULL : e[best].at;
 }
 
+/* The same photo on the same film: the largest of those that are smaller. */
+uint8_t *cache_small(const thing *t)
+{
+    const unsigned was = lock(); int i, best = -1;
+    for (i = 0; i < entries; i++) if (e[i].ready && e[i].is.is == t->is && e[i].is.key == t->key && e[i].is.film == t->film && e[i].is.ev == t->ev && !e[i].is.step && e[i].is.w < t->w && (best < 0 || e[i].is.w > e[best].is.w)) best = i;
+    unlock(was);
+    return best < 0 ? NULL : e[best].at;
+}
+
 /* That photo before any film, with at least as many dots. The one with the fewest of those. */
 uint8_t *cache_negative(uint32_t key, int step, int *is)
 {

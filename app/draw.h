@@ -86,6 +86,7 @@ void d_veil(int x, int y, int w, int h, uint32_t rgb, int much);    /* a color o
 void d_red(int x, int y, int w, int h, int line, int soft, int much);       /* in red light from line on downward; -1: all of it */
 void d_red_rows(int x, int y, int w, int h, int line, int soft, int much, int from, int to);        /* only rows of dots from .. to */
 void d_image_rows(int x, int y, int w, int h, const image *p, int from, int to);    /* as d_image_in(), only these rows */
+void d_image_wide(int x, int y, int w, int h, const image *p, int from, int to);    /* the same, enlarged to fill the box: soft */
 void d_glow(int cx, int cy, uint32_t a, uint32_t b, uint32_t c);            /* the whole page, brightest at one place */
 
 /* ---- film: how large things on it are follows from its height, 35 mm */

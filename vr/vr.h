@@ -76,7 +76,7 @@ struct vr {
     int      mode_ms, mode_dead;        /* how long its dialog takes to come and go; it never comes */
     int      card_ms, card_kbs;         /* what a call to the card costs, and how much goes over in a second, in KB */
     int      refuse_memory, slow_free, hang_free, hang_card, stuck_ui, stuck_maker;
-    int      fail[16];                  /* the Nth from now goes wrong, by kind of call */
+    int      fail[16], fails[16];       /* by kind of call: the Nth from now goes wrong, and so many in a row */
     int      long_ms;                   /* say so when fb_make works for so long without a rest */
     int      free_mb, cut_at, cut_how;  /* the battery goes at the Nth use of the card; what is left of open files: 0 nothing, 1 what was written, 2 all of it */
     int      exfat;                     /* a folder without files looks as if it weren't there */
@@ -100,7 +100,7 @@ struct vr {
     int      folder, number, writing, room_photos, photos; char letters[5];
 
     /* memory that it lends */
-    int      lent, lent_task, asks; uint32_t lent_at, lent_n; uint64_t lent_from;
+    int      lent, lent_task, asks, shot_lent; uint32_t lent_at, lent_n; uint64_t lent_from;  /* shot_lent: photos that were taken before it was back */
 
     /* the card */
     node     *n; int nn, room_n; handle h[16]; struct { int is, at, in; } f[10];
@@ -138,6 +138,7 @@ void vr_block(vr *v, uint64_t until, act *finish, int a, int b);
 void vr_return(vr *v, uint32_t r0);
 int  vr_waits(vr *v, const char *what);         /* 0: this task may not, and it has been stopped */
 int  vr_give(vr *v, int s);
+int  vr_fails(vr *v, int kind);         /* does this one go wrong?        */
 int  vr_stack_left(const vr *v, int t);
 static inline uint32_t vr_get(vr *v, const char *name) { return cpu_get(&v->c, vr_sym(name)); }
 static inline void vr_set(vr *v, const char *name, uint32_t is) { cpu_put(&v->c, vr_sym(name), is); }

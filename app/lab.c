@@ -57,8 +57,7 @@ int lab_minutes(void)
 static int tick(void *ctx, int done, int total)
 {
     (void)ctx;
-    if (done * 40 / MAX(total, 1) != lab.row * 40 / MAX(lab.rows, 1)) news++;       /* two and a half percent: worth drawing */
-    lab.row = done; lab.rows = total;
+    lab.row = done; lab.rows = total;   /* the darkroom looks at that, and draws the rows that are new. All of the page would take a third as long as the print itself */
     return maker_tick() || lab.stop;
 }
 
@@ -179,7 +178,7 @@ static void book(int number, int prints, int failed, uint32_t done, int is, uint
 
 static int one_roll(roll *r)
 {
-    fb_tables *t; int i, rc, n, first; const int film_is = film_find(r->file), dots = st.set.size == FB_PHONE ? 1620 : PACK_FULL; const uint32_t began = now();
+    fb_tables *t; int i, rc, n, first; const int film_is = film_find(r->file), dots = st.set.size == FB_PHONE ? FB_PHONE_W : FB_FULL_W; const uint32_t began = now();
     n = roll_photos(r, &first);
     lab.roll = r->number; lab.frames = n; lab.film = film_is;
     memcpy(lab.accent, r->accent, 3); lab.kind = r->kind; copy(lab.name, r->name, sizeof lab.name);
@@ -198,7 +197,7 @@ static int one_roll(roll *r)
         if (t->dots != dots) {              /* grain is made for prints of one size */
             static fb_film f;
             if ((rc = film_read(r->file, &f, (char *)room_mem)) != FB_OK) return rc;
-            fb_film_grain(&f, dots, t);
+            if ((rc = fb_film_grain(&f, dots, t, room_mem)) != FB_OK) return rc;
         }
         cache_hold((const uint8_t *)t);
         rc = frame(r, key, lab.frame, t);
@@ -232,7 +231,7 @@ static int one_roll(roll *r)
 void develop(void)
 {
     roll r; int rc = FB_OK; uint8_t *was = work_mem; uint32_t len_was = work_len, more; const uint32_t keep = page.w == PAGE_W ? 4700u << 10 : 3500u << 10;
-    lab.prints = lab.failed = lab.done = 0; lab.stop = 0; lab.result = -1; lab.bad = 0; lab.since = now();
+    lab.prints = lab.failed = lab.done = 0; lab.result = -1; lab.bad = 0; lab.since = now();
     if (!looks || taken) rolls_look(photo ? photo : (uint32_t *)(void *)(room_mem - ((PHOTOS * 6 + 63) & ~63)), (uint32_t *)(void *)room_mem);
     marks_load();
     if (proofs_new) proofs_save();
@@ -246,7 +245,7 @@ void develop(void)
     work_mem = bench = cache_shrink(keep, &more); work_len = bench_len = len_was + more;
     while (rc == FB_OK && next_roll(&r)) rc = one_roll(&r);
     work_mem = was; work_len = len_was; cache_grow(more);
-    lab.on = 0; lab.result = stopping ? FB_STOPPED : rc;
+    lab.result = stopping ? FB_STOPPED : rc; lab.on = 0; news++;
     st.set.cut = 0; changed();              /* the camera is still alive */
     if (stopping) st.set.at_work = 2;       /* a photo comes first: this goes on later */
     else { st.set.at_work = 0; state_save(); }      /* done, or somebody has pressed Stop, or it can't go on */

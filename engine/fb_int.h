@@ -166,7 +166,7 @@ void     fb_tile_steady_arm(fb_tile *t, int half, const uint32_t *a, const uint3
 #define FB_GRAIN_AMP 0.2f
 #define FB_GRAIN_TINT 24
 
-void fb_grain_make(const fb_film *f, float slope, int dots, fb_tables *t);
+int  fb_grain_make(const fb_film *f, float slope, int dots, fb_tables *t, void *room);
 void fb_grain_row(uint32_t down, uint32_t seed, int cols, uint16_t *one, uint16_t *two, uint16_t *tint);
 int  fb_grain_dot(const fb_tables *t, const uint16_t *one, const uint16_t *two, int x, int y);
 

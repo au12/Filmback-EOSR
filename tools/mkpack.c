@@ -69,7 +69,7 @@ int main(int argc, char **argv)
     if (!(o = fopen(argv[2], "wb"))) { fprintf(stderr, "mkpack: cannot write %s\n", argv[2]); return 1; }
     fwrite(&h, sizeof h, 1, o); even(o);
     h.tables_at = (uint32_t)ftell(o);
-    for (i = 0; i < n; i++) { memset(&t, 0, sizeof t); if (fb_film_bake(&f[i], fb_matrix_r, PACK_FULL, &t)) return 1; fwrite(&t, sizeof t, 1, o); }
+    for (i = 0; i < n; i++) { memset(&t, 0, sizeof t); if (fb_film_bake(&f[i], fb_matrix_r, FB_FULL_W, &t)) return 1; fwrite(&t, sizeof t, 1, o); }
     for (s = 0; s < 2; s++) for (k = CANS - 1; k >= 0; k--) {
         static uint32_t page_px[PAGE_W * PAGE_H]; can_place c; uint32_t *px; void *room; int high;
         d_page(page_px, width[s], width[s], s ? PAGE_H : 480);

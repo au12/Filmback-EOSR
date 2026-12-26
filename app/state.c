@@ -8,24 +8,10 @@
  */
 #include "app.h"
 
-#define STATE_MAGIC   0x52534246u       /* "FBSR" */
-#define STATE_VERSION 1
-
 state st;
 
-typedef struct { uint32_t magic, version, count, size, check; state s; } saved;
-static saved box;
-static uint32_t count;                  /* goes up with every save        */
-static volatile int unsaved;
-static uint32_t failed;                 /* when that went wrong the last time; 0: it didn't */
-
-static const char *name(uint32_t k) { return k & 1 ? OUR "/STATE2.DAT" : OUR "/STATE1.DAT"; }
-
-static int good(const saved *b, int n)
-{
-    const int head = (int)offsetof(saved, s);
-    return n >= head && b->magic == STATE_MAGIC && b->version == STATE_VERSION && b->size <= sizeof b->s && n >= head + (int)b->size && crc32(&b->s, b->size) == b->check;
-}
+static struct { keep_head head; state s; } box;
+static keeper keeps = { OUR "/STATE", 0x52534246 /* FBSR */, 1, 0, 0, 0, 0, 0 };
 
 /* Values that a later version, or bad luck, could have left behind. */
 static void sane(void)
@@ -50,41 +36,32 @@ static void sane(void)
     if (!st.next_number || st.next_number > 9999) st.next_number = 1;
 }
 
-void state_load(void)
+/* 1: it is known now. That can wait until Filmback is opened, if the card doesn't answer at the start. */
+int state_load(void)
 {
-    uint32_t k; int found = 0;
+    int n;
+    if (keeps.known) return 0;
+    n = keep_load(&keeps, &box.head, sizeof box);
     memset(&st, 0, sizeof st);
     st.set.length = 36;
-    for (k = 0; k < 2; k++) {
-        int n = file_read(name(k), &box, sizeof box);
-        if (!good(&box, n)) { if (n >= 0) note("%s is damaged; using the other one", name(k)); continue; }
-        if (found && (int32_t)(box.count - count) < 0) continue;
-        memset(&st, 0, sizeof st);
-        memcpy(&st, &box.s, box.size);
-        count = box.count; found = 1;
-    }
+    if (n > 0) memcpy(&st, &box.s, MIN((uint32_t)n, sizeof st));
     sane();
+    if (st.set.at_work == 1) { st.set.cut++; changed(); }       /* the battery was empty, or worse */
+    return keeps.known;
 }
 
-void changed(void)       { unsaved = 1; ring(); }
-int  state_unsaved(void) { return unsaved && (!failed || now() - failed > 5000); }     /* a card that is full, or broken: not again and again */
+void changed(void)       { keeps.unsaved = 1; ring(); }
+int  state_unsaved(void) { return keep_due(&keeps); }
 
 int state_save(void)
 {
     unsigned was;
-    if (!unsaved) return 1;
+    if (!keeps.unsaved || !keeps.known) return !keeps.unsaved;
     was = lock();
-    unsaved = 0;
+    keeps.unsaved = 0;
     memcpy(&box.s, &st, sizeof st);
     unlock(was);
-    box.magic = STATE_MAGIC; box.version = STATE_VERSION; box.count = ++count; box.size = sizeof st;
-    box.check = crc32(&box.s, sizeof st);
-    if (file_write(name(count), &box, sizeof box)) { failed = 0; return 1; }
-    count--; unsaved = 1;               /* the same file again: the other one is good */
-    if (stopping) return 0;
-    if (!failed) note("the state could not be saved");
-    failed = now() | 1;
-    return 0;
+    return keep_save(&keeps, &box.head, sizeof st);
 }
 
 /* ------------------------------------------------------------- the rolls

@@ -423,11 +423,26 @@ void d_image_rows(int x, int y, int w, int h, const image *p, int from, int to)
     for (i = MAX(from - top, 0); i < p->h && top + i < MIN(to, page.h) && d_go_on(n); i++) if (top + i >= 0) memcpy(page.px + (top + i) * page.pitch + x0, p->px + i * p->w, (size_t)n * 4);
 }
 
+/* A small picture where a large one is going to be. It keeps its shape, unless that was only rounded. */
+void d_image_wide(int x, int y, int w, int h, const image *p, int from, int to)
+{
+    uint32_t line[400]; int x0 = d_dots(x), y0 = d_dots(y), wide = d_dots(w), high = d_dots(h), i, k;
+    if (!p->px || p->w < 2 || p->h < 2 || p->w >= 400) return;
+    i = wide * p->h / p->w;
+    if (i > high + high / 16) { k = high * p->w / p->h; x0 += (wide - k) / 2; wide = k; } else if (i < high - high / 16) { y0 += (high - i) / 2; high = i; }
+    if (x0 < 0 || y0 < 0 || x0 + wide > page.w || wide < 2 || high < 2) return;
+    for (i = MAX(from - y0, 0); i < high && y0 + i < MIN(to, page.h) && d_go_on(3 * wide); i++) {
+        const uint32_t down = (uint32_t)i * ((uint32_t)(p->h - 1) * 65536 / (uint32_t)high), part = down >> 8 & 255, step = (uint32_t)(p->w - 1) * 65536 / (uint32_t)wide; const uint32_t *s = p->px + (down >> 16) * (uint32_t)p->w; uint32_t *o = page.px + (y0 + i) * page.pitch + x0, at = 0;
+        for (k = 0; k < p->w; k++) line[k] = mix(s[k], s[k + p->w], part);
+        for (k = 0; k < wide; k++, at += step) o[k] = mix(line[at >> 16], line[(at >> 16) + 1], at >> 8 & 255) | 0xFF000000u;
+    }
+}
+
 /* In red light, from line on downward, further down darker. line, soft: units from the top of the box;
  * soft: how much of it is in between. much: how dark, 256: all of it. */
 void d_red_rows(int x, int y, int w, int h, int line, int soft, int much, int from, int to)
 {
-    const int x0 = MAX(d_dots(x), 0), x1 = MIN(d_dots(x + w), page.w), top = d_dots(y), high = d_dots(h), at = line < 0 ? -(1 << 20) : d_dots(line), blur = MAX(d_dots(soft), 1); int i, k;
+    const int x0 = MAX(d_dots(x), 0), x1 = MIN(d_dots(x) + d_dots(w), page.w), top = d_dots(y), high = d_dots(h), at = line < 0 ? -(1 << 20) : d_dots(line), blur = MAX(d_dots(soft), 1); int i, k;
     for (i = MAX(from, MAX(top, 0)); i < MIN(MIN(to, top + high), page.h) && d_go_on(5 * (x1 - x0)); i++) {
         const int in = i - top - at; uint32_t *o = page.px + i * page.pitch; uint32_t part, light;
         if (in <= -blur) continue;

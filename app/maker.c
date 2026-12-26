@@ -72,12 +72,24 @@ const image *want_can(int f, int which)
     return NULL;
 }
 
-const image *want_photo(uint32_t key, int f, int ev, int w, int h)
+static thing photo_thing(uint32_t key, int f, int ev, int w, int h)
 {
-    thing t; const picture *p;
-    if (f < 0 || f >= films || !key) return NULL;
+    thing t;
     memset(&t, 0, sizeof t);
     t.is = A_PICTURE; t.film = (uint8_t)f; t.ev = (int8_t)ev; t.w = (uint16_t)d_dots(w); t.h = (uint16_t)d_dots(h); t.key = key;
+    return t;
+}
+
+const image *small_photo(uint32_t key, int f, int ev, int w, int h)
+{
+    const thing t = photo_thing(key, f, ev, w, h); const picture *p = (const picture *)(const void *)cache_small(&t);
+    return p && key && f >= 0 ? &p->im : NULL;
+}
+
+const image *want_photo(uint32_t key, int f, int ev, int w, int h)
+{
+    const thing t = photo_thing(key, f, ev, w, h); const picture *p;
+    if (f < 0 || f >= films || !key) return NULL;
     p = (const picture *)(const void *)cache_find(&t);
     if (p) return &p->im;
     if (want_trouble(key)) return NULL;
@@ -181,7 +193,7 @@ int film_tables(int i, fb_tables **to)
     else {
         static fb_film f;
         rc = film_read(film[i].file, &f, (char *)room_mem);
-        if (!rc) rc = fb_film_bake(&f, fb_matrix_r, PACK_FULL, (fb_tables *)(void *)p);
+        if (!rc) rc = fb_film_bake(&f, fb_matrix_r, FB_FULL_W, (fb_tables *)(void *)p);
     }
     cache_done(&t, !rc);
     *to = (fb_tables *)(void *)p;
@@ -474,7 +486,7 @@ int maker_step(void)
     if (maker_serve(1)) return 1;
     if (!films) asked |= DO_FILMS;
 #define NOW(what) ((asked & (what)) ? (doing = (what), asked &= ~(what), 1) : 0)
-    if (NOW(DO_LOOK)) { rolls_look((uint32_t *)(void *)pool, (uint32_t *)(void *)room_mem); marks_load(); }
+    if (NOW(DO_LOOK)) { if (state_load()) ui_only(&home); rolls_look((uint32_t *)(void *)pool, (uint32_t *)(void *)room_mem); marks_load(); }
     else if (!films && !(doing & DO_FILMS) && NOW(DO_FILMS)) { if (films_look((char *)room_mem)) { cache_drop(0); news++; } }
     else if (NOW(DO_DEVELOP)) develop();
     else if (maker_serve(0)) return 1;

@@ -95,6 +95,7 @@ int fb_film_parse(const char *text, uint32_t len, fb_film *f, int *bad_line);
 #define FB_AXIS_N    1024
 #define FB_GRAIN_W   256                /* a piece of the film's grain,   */
 #define FB_GRAIN_H   128                /*   in dots                      */
+#define FB_GRAIN_ROOM 65536             /* what making one takes          */
 #define FB_LIT_LOW   1440               /* light on top of light: how far down it counts, */
 #define FB_LIT_N     580                /*   and how many steps of 8 there are */
 
@@ -126,8 +127,9 @@ typedef struct {
  * wide the prints will be. Grain lies in the film, so on a print with more
  * dots a speck covers more of them. */
 int  fb_film_bake(const fb_film *f, const int16_t cam_xyz[9], int dots, fb_tables *t);
-/* Tables that are ready but for prints of another width: only the grain is new. */
-void fb_film_grain(const fb_film *f, int dots, fb_tables *t);
+/* Tables that are ready but for prints of another width: only the grain is new.
+ * room: FB_GRAIN_ROOM bytes to work in. */
+int  fb_film_grain(const fb_film *f, int dots, fb_tables *t, void *room);
 
 /* What the film makes of one color of a plain print, 0..255 each. For the
  * film maker's page and the tools; the camera doesn't need it. */
@@ -201,6 +203,7 @@ int fb_raw_open(const fb_work *w, const fb_io *io, fb_raw *r);
 /* -------------------------------------------------------------- develop */
 
 enum { FB_FULL, FB_PHONE };             /* print every dot, or a small one from the small raw */
+enum { FB_FULL_W = 6720, FB_PHONE_W = 1620 };       /* a whole frame's width then. A film's grain is made for it, and a cropped photo has the same grain, as on film */
 
 typedef struct {
     int16_t  ev;                        /* 1/100 stop on top of the film's own */

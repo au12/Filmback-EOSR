@@ -108,11 +108,11 @@ int fb_glow_make(const fb_tables *t, uint8_t *map, uint32_t gain, void *room)
      * the dark around it, within some 15 cells, and hardly anything else in
      * there that is as bright. */
     memset(a->far, 0, sizeof a->far); memset(a->wide, 0, sizeof a->wide);
-    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+    for (y = 0; y < H; y++) { if (fb_tick && !(y & 63) && fb_tick()) return 0; for (x = 0; x < W; x++) {
         int m = map[y * W + x], at = (y >> 2) * W4 + (x >> 2);
         a->far[at] += (uint32_t)LEVEL(m) * 128;
         if (LEVEL(m) >= 156) a->wide[at] += 4096;
-    }
+    } }
     soften(a->far, W4, H4, 1700); soften(a->wide, W4, H4, 600);
     if (fb_tick && fb_tick()) return 0;
     for (i = 0; i < W4 * H4; i++) {

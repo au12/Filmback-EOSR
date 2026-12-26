@@ -273,6 +273,13 @@ int vr_waits(vr *v, const char *what)
     return 1;
 }
 
+int vr_fails(vr *v, int kind)
+{
+    if (!v->fail[kind] || --v->fail[kind]) return 0;
+    if (--v->fails[kind] > 0) v->fail[kind] = 1;
+    return 1;
+}
+
 int vr_give(vr *v, int i)
 {
     int k, best = -1;
@@ -312,7 +319,7 @@ static void k_task_create(vr *v)
     if (i == 3 || made[i].prio != prio || made[i].stack != stack) { vr_stop(v, "task_create(%s, %x, %x): nobody has made one like that", name, prio, stack); return; }
     if (vr_find(v, name) >= 0) { vr_stop(v, "a second %s", name); return; }
     if (v->c.mode & 0x80) { vr_stop(v, "task_create with the interrupts off"); return; }
-    if (v->fail[0] && !--v->fail[0]) { vr_return(v, 0); return; }
+    if (vr_fails(v, 0)) { vr_return(v, 0); return; }
     if (!arg || (i = vr_task(v, name, (int)prio, (int)stack, 1)) < 0) return;
     memset(v->t[i].r, 0x5A, sizeof v->t[i].r);
     memcpy(&v->t[i].r[0], arg, 4);
@@ -328,7 +335,7 @@ static void k_sem_new(vr *v)
     vr_words(v, A(0), name, sizeof name);
     for (i = 0; i < SEMS && v->s[i].used; i++) { }
     if (i == SEMS || A(1) > 1) { vr_stop(v, "create_named_semaphore(%s, %d)", name, (int)A(1)); return; }
-    if (v->fail[1] && !--v->fail[1]) { vr_return(v, 0); return; }
+    if (vr_fails(v, 1)) { vr_return(v, 0); return; }
     v->s[i].used = 1; v->s[i].is = (int)A(1); snprintf(v->s[i].name, sizeof v->s[i].name, "%s", name);
     if (!v->s[i].at) v->s[i].at = vr_object(v, 16, 0);
     vr_return(v, v->s[i].at);
@@ -501,7 +508,7 @@ void vr_run(vr *v, uint64_t until)
             t->ran += v->c.t - from; v->ran_from = v->c.t;
             if (v->c.r[13] < t->lo + 64 || v->c.r[13] > t->hi) { vr_stop(v, "the stack of %s is full", t->name); return; }
             if (why == CPU_FAULT) vr_stop(v, "%s", v->c.fault);
-            else if (why == CPU_OUT) out(v);
+            else if (why == CPU_OUT) { out(v); if (v->cur == best) { t->ran += v->c.t - v->ran_from; v->ran_from = v->c.t; } }
         }
     }
 }
@@ -568,7 +575,7 @@ void vr_boot(vr *v)
     memset(v->map, 0, LOW_N);
     memset(v->t, 0, sizeof v->t); memset(v->s, 0, sizeof v->s);
     v->cur = -1; v->nsoon = 0; v->objects = OBJECTS_AT; v->stopped = v->dead = 0; v->why[0] = 0; v->ready = 0;
-    v->lent = v->holds = v->passing = v->pushes = v->redraws = v->flashes = v->reached = v->writing = v->asks = v->stretch_most = v->hook_most = v->second_most = v->dark_most = v->back_most = 0; v->half_at = v->dark_from = v->c.off_most = 0;
+    v->lent = v->shot_lent = v->holds = v->passing = v->pushes = v->redraws = v->flashes = v->reached = v->writing = v->asks = v->stretch_most = v->hook_most = v->second_most = v->dark_most = v->back_most = 0; v->half_at = v->dark_from = v->c.off_most = 0;
     for (i = 0; i < 4; i++) v->least_stack[i] = 1 << 20;
     cpu_forget(&v->c); v->c.fault[0] = 0; v->c.t = MS(2500);        /* Canon's own start, and Magic Lantern's */
     memcpy(v->c.low + v->place, v->image, v->image_n);

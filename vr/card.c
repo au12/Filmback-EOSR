@@ -175,8 +175,6 @@ void card_cut(vr *v)
 
 static struct { int kind, h, n; uint32_t p; int64_t at; char path[160]; } todo[TASKS];
 
-static int goes_wrong(vr *v, int kind) { return v->fail[kind] && !--v->fail[kind]; }
-
 /* May this task use the card, now? Then it waits as long as that takes, and does it at the end */
 static int use(vr *v, const char *what, int kind, uint32_t bytes, act *then)
 {
@@ -207,7 +205,7 @@ static void open_now(vr *v, int i, int a)
 {
     const int f = card_find(v, todo[i].path);
     (void)a;
-    v->t[i].r[0] = f <= 0 || v->n[f].folder || v->n[f].photo_until || goes_wrong(v, F_OPEN) ? 0 : opened(v, f, 0);
+    v->t[i].r[0] = f <= 0 || v->n[f].folder || v->n[f].photo_until || vr_fails(v, F_OPEN) ? 0 : opened(v, f, 0);
     if (v->trace) vr_note(v, "open %s: %u", todo[i].path, v->t[i].r[0]);
 }
 static void d_open(vr *v)
@@ -230,7 +228,7 @@ static void create_now(vr *v, int i, int a)
     int in, f; const char *last; char name[64];
     f = walk(v, todo[i].path, &in, &last);
     (void)a;
-    if (goes_wrong(v, F_CREATE) || (f < 0 && in < 0)) { v->t[i].r[0] = 0; return; }
+    if (vr_fails(v, F_CREATE) || (f < 0 && in < 0)) { v->t[i].r[0] = 0; return; }
     if (f >= 0) {
         if (!v->n[f].ours || v->n[f].folder) { vr_stop(v, "FIO_CreateFile over %s, which isn't Filmback's", todo[i].path); return; }
         in = v->n[f].in; snprintf(name, sizeof name, "%s", v->n[f].name); removed(v, f);
@@ -262,7 +260,7 @@ static void read_now(vr *v, int i, int a)
 {
     handle *h = &v->h[todo[i].h]; const node *f = &v->n[h->node]; uint32_t n = (uint32_t)todo[i].n; uint8_t *p = cpu_at(&v->c, todo[i].p, n);
     (void)a;
-    if (goes_wrong(v, F_READ)) { v->t[i].r[0] = 0xFFFFFFFFu; return; }
+    if (vr_fails(v, F_READ)) { v->t[i].r[0] = 0xFFFFFFFFu; return; }
     if (h->at >= f->size) n = 0; else if (n > f->size - h->at) n = f->size - h->at;
     if (n) { memcpy(p, f->data + h->at, n); cpu_behind(&v->c, todo[i].p, n); }
     h->at += n; v->reads++; v->bytes_in += n;
@@ -281,7 +279,7 @@ static void write_now(vr *v, int i, int a)
 {
     handle *h = &v->h[todo[i].h]; node *f = &v->n[h->node]; const uint32_t n = (uint32_t)todo[i].n, more = h->at + n > f->size ? h->at + n - f->size : 0;
     (void)a;
-    if (goes_wrong(v, F_WRITE) || (more && (int)(more >> 20) >= v->free_mb && (more >> 20 || v->free_mb <= 0))) { v->t[i].r[0] = 0xFFFFFFFFu; return; }
+    if (vr_fails(v, F_WRITE) || (more && (int)(more >> 20) >= v->free_mb && (more >> 20 || v->free_mb <= 0))) { v->t[i].r[0] = 0xFFFFFFFFu; return; }
     card_room(v, h->node, h->at + n);
     memcpy(f->data + h->at, cpu_at(&v->c, todo[i].p, n), n);
     { const uint32_t was = f->size >> 20; h->at += n; if (h->at > f->size) f->size = h->at; v->free_mb -= (int)((f->size >> 20) - was); }
@@ -304,7 +302,7 @@ static void d_seek(vr *v)
     if (!h || !from || !vr_waits(v, "FIO_SeekSkipFile")) return;
     if (from[0]) { vr_stop(v, "FIO_SeekSkipFile from somewhere else than the beginning"); return; }
     if (at < 0 || at > v->n[h->node].size) { vr_stop(v, "FIO_SeekSkipFile past the end of a file"); return; }
-    if (goes_wrong(v, F_SEEK)) { A(1) = 0xFFFFFFFFu; vr_return(v, 0xFFFFFFFFu); return; }
+    if (vr_fails(v, F_SEEK)) { A(1) = 0xFFFFFFFFu; vr_return(v, 0xFFFFFFFFu); return; }
     h->at = (uint32_t)at; A(1) = 0; v->c.t += 20000;
     vr_return(v, (uint32_t)at);
 }
@@ -322,7 +320,7 @@ static void size_now(vr *v, int i, int a)
 {
     const int f = card_find(v, todo[i].path); int ok = f > 0 && !v->n[f].folder;
     (void)a;
-    if (goes_wrong(v, F_SIZE)) ok = 0;
+    if (vr_fails(v, F_SIZE)) ok = 0;
     if (ok) { memcpy(cpu_at(&v->c, todo[i].p, 4), &v->n[f].size, 4); }
     v->t[i].r[0] = ok ? 0 : 1;
 }
@@ -338,7 +336,7 @@ static void remove_now(vr *v, int i, int a)
     const int f = card_find(v, todo[i].path); int k;
     (void)a;
     v->t[i].r[0] = 1;
-    if (f <= 0 || goes_wrong(v, F_REMOVE)) return;
+    if (f <= 0 || vr_fails(v, F_REMOVE)) return;
     if (!v->n[f].ours || v->n[f].folder) { vr_stop(v, "FIO_RemoveFile(%s), which isn't Filmback's", todo[i].path); return; }
     for (k = 0; k < 16; k++) if (v->h[k].is && v->h[k].node == f) { vr_stop(v, "FIO_RemoveFile(%s), which is open", todo[i].path); return; }
     v->free_mb += (int)(v->n[f].size >> 20);
@@ -355,7 +353,7 @@ static void mkdir_now(vr *v, int i, int a)
     f = walk(v, todo[i].path, &in, &last);
     if (f >= 0) { vr_stop(v, "FIO_CreateDirectory(%s), which is there: a real one makes it twice", todo[i].path); return; }
     v->t[i].r[0] = 1;
-    if (in < 0 || goes_wrong(v, F_MKDIR)) return;
+    if (in < 0 || vr_fails(v, F_MKDIR)) return;
     if (!in) { vr_stop(v, "a new folder at the top of the card: %s", todo[i].path); return; }
     snprintf(name, sizeof name, "%s", last); name[strcspn(name, "/")] = 0;
     if (!is_83(name)) { vr_stop(v, "a folder called %s: only short names have been tried", name); return; }
@@ -388,7 +386,7 @@ static void first_now(vr *v, int i, int a)
     const int f = card_find(v, todo[i].path); int k;
     (void)a;
     v->t[i].r[0] = 0x101;
-    if (f < 0 || !v->n[f].folder || goes_wrong(v, F_LIST)) return;
+    if (f < 0 || !v->n[f].folder || vr_fails(v, F_LIST)) return;
     for (k = 0; k < 10 && v->f[k].is; k++) { }
     if (k == 10) { vr_stop(v, "too many lists are left open"); return; }
     v->f[k].is = 1; v->f[k].in = f; v->f[k].at = v->exfat || !f ? 1 : -2;
@@ -416,7 +414,7 @@ static void is_dir_now(vr *v, int i, int a)
     const int f = card_find(v, todo[i].path); int k, some = !v->exfat;
     (void)a;
     for (k = 1; k < v->nn && !some; k++) some = !v->n[k].gone && v->n[k].in == f;
-    v->t[i].r[0] = f >= 0 && v->n[f].folder && some && !goes_wrong(v, F_LIST);
+    v->t[i].r[0] = f >= 0 && v->n[f].folder && some && !vr_fails(v, F_LIST);
 }
 static void d_is_dir(vr *v) { vr_words(v, A(0), todo[v->cur].path, 160); use(v, "is_dir", F_LIST, 0, is_dir_now); }
 

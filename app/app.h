@@ -57,6 +57,13 @@ uint32_t crc32(const void *p, uint32_t n);
 /* ---- card.c */
 int   file_read(const char *path, void *to, uint32_t room);         /* bytes read, -1: no such file, or trouble */
 int   file_write(const char *path, const void *p, uint32_t n);      /* 1: it is on the card */
+/* What must never be lost is kept in two files, NAME1.DAT and NAME2.DAT, that are written in turn. Whatever happens in
+ * the middle of writing one, the other still holds what was before that. */
+typedef struct { uint32_t magic, version, count, size, check; } keep_head;          /* comes before it, in memory as well */
+typedef struct { const char *name; uint32_t magic, version, count, failed; volatile int unsaved; int known, tried; } keeper;
+int   keep_load(keeper *k, keep_head *box, uint32_t room);          /* how many bytes were kept. 0: nothing yet, -1: they can't be read now. Then nothing is saved */
+int   keep_save(keeper *k, keep_head *box, uint32_t size);          /* 1: it is on the card */
+int   keep_due(const keeper *k);                                    /* there is something to save, and it is worth trying */
 
 /* ---- state.c */
 #define FILE_NAME 25                    /* of a film: up to 24 letters    */
@@ -112,7 +119,7 @@ typedef struct {
     roll     r[ROLLS];                  /* newest first                   */
 } state;
 extern state st;
-void  state_load(void);
+int   state_load(void);                 /* 1: it is known since now     */
 void  changed(void);                    /* the maker saves it at its next chance */
 int   state_save(void);                 /* now, if there is something to save */
 int   state_unsaved(void);
@@ -179,7 +186,6 @@ uint32_t film_color(const uint8_t *accent);         /* 0xRRGGBB, bright enough f
 #define PACK OUR "/FILMS.PAK"
 #define PACK_MAGIC 0x4B504246u          /* "FBPK" */
 #define PACK_BAKE  1                    /* goes up when the tables or the cartridges change */
-#define PACK_FULL  6720                 /* the grain is for prints this wide */
 typedef struct {
     uint32_t magic, bake, count, table_size;
     uint32_t tables_at, cans_at[2][CANS], can_size[2][CANS];    /* 720 dots across, 1024 dots across */
@@ -209,6 +215,7 @@ typedef struct {
 const image *want_can(int film, int which);                         /* CAN_... */
 const image *want_photo(uint32_t key, int film, int ev, int w, int h);      /* w, h: units. As large as it fits, turned as the camera was held */
 const image *want_part(uint32_t key, int film, int ev, int w, int h, int x, int y);     /* dot for dot from the small raw; x, y: where to look, 1/1000ths */
+const image *small_photo(uint32_t key, int film, int ev, int w, int h);     /* the same, only smaller, if there is one: to enlarge until the right one is there */
 int   want_trouble(uint32_t key);       /* why there is no picture: FB_E_..., 0: none yet */
 void  wants_begin(void);                /* a page is drawn from scratch   */
 void  wants_end(void);
@@ -223,6 +230,7 @@ void  cache_trim(const thing *t, uint32_t size);        /* so much of it is enou
 void  cache_done(const thing *t, int ok);               /* it can be used now */
 uint8_t *cache_find(const thing *t);
 uint8_t *cache_like(const thing *t);    /* the same photo as large, but on another film */
+uint8_t *cache_small(const thing *t);   /* the same photo on the same film, but smaller */
 uint8_t *cache_negative(uint32_t key, int step, int *is);   /* that or a larger one */
 void  cache_hold(const uint8_t *p);     /* what this lies in stays, until ... */
 void  cache_let_go(void);

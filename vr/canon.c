@@ -286,7 +286,11 @@ static void written(vr *v, int i, int b)
 static void open_shutter(vr *v, int i, int b)
 {
     (void)i; (void)b;
-    if (v->lent) vr_stop(v, "a photo is taken while Filmback has the memory for it, %d ms after the shutter was touched", (int)((v->c.t - v->half_at) / CPU_MS));
+    if (v->lent) {                      /* somebody pressed it all the way down at once: then Canon has a little less memory for this photo */
+        const int ms = (int)((v->c.t - v->half_at) / CPU_MS);
+        v->shot_lent++;
+        if (ms > 100) vr_stop(v, "a photo is taken while Filmback has the memory for it, %d ms after the shutter was touched", ms);
+    }
     v->writing++; v->photos++;
     vr_set(v, "burst_count", (uint32_t)(v->room_photos - v->writing));
 }

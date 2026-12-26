@@ -199,7 +199,6 @@ static void finger(const event *e)
 void app_start(void)
 {
     state_load();
-    if (st.set.at_work == 1) { st.set.cut++; changed(); }   /* the battery was empty, or worse */
     films_ready();
 }
 

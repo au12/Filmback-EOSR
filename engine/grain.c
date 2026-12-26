@@ -25,7 +25,8 @@
 enum { W = FB_GRAIN_W, H = FB_GRAIN_H, SIZES = 8, FAR = 9 };
 
 _Static_assert(offsetof(fb_tables, tone) - offsetof(fb_tables, grain) >= W * H * 2, "the specks need room to add up in");
-_Static_assert((H + 8) * W <= W * H * 2, "and some to be put in order");
+_Static_assert(offsetof(fb_tables, tone) - offsetof(fb_tables, grain) >= (H + 8) * W + W * H, "and some to be put in order");
+_Static_assert(FB_GRAIN_ROOM >= W * H * 2, "wherever that is");
 
 /* slope: how much the print's brightness changes for a step of the scale in
  * the middle grays. dots: how wide the print is.
@@ -33,13 +34,16 @@ _Static_assert((H + 8) * W <= W * H * 2, "and some to be put in order");
  * The recipes were made for the 5D's prints, 4368 dots wide. A speck is as large
  * on the film whatever the print: on one with more dots it covers more of them, and
  * there are fewer in the piece. On one with fewer dots many specks share a dot, and it
- * all gets fainter: a dot sees the average of what it covers. */
-void fb_grain_make(const fb_film *f, float slope, int dots, fb_tables *t)
+ * all gets fainter: a dot sees the average of what it covers.
+ *
+ * room: FB_GRAIN_ROOM bytes. Without, it takes the tables' own, and the color table has
+ * to be made after it. */
+int fb_grain_make(const fb_film *f, float slope, int dots, fb_tables *t, void *room)
 {
     static const uint8_t size[SIZES] = { 80, 84, 88, 92, 100, 116, 146, 204 };     /* in percent */
     static uint8_t soft[SIZES][8][2 * FAR + 1];     /* how a speck fades out, for each eighth of a dot */
     uint8_t *out = (uint8_t *)t + offsetof(fb_tables, grain);
-    int16_t *sum = (int16_t *)(void *)out; uint8_t reach[SIZES], full[SIZES];
+    int16_t *sum = room ? room : out; uint8_t *flat = (uint8_t *)sum, reach[SIZES], full[SIZES];
     float g = (float)f->grain_size, mid = 0.355f + g * (0.0025f + g * 0.000034f), total = 0, amp, wide = (float)dots * (1.0f / 4368.0f), faint = 1.0f;
     uint32_t r = 0x2545F491u; int i, j, k, n, many = W * H;
 
@@ -63,6 +67,7 @@ void fb_grain_make(const fb_film *f, float slope, int dots, fb_tables *t)
     }
     for (n = 0; n < many; n++) {
         const uint8_t *across, *down; int x, y, far, a;
+        if (fb_tick && !(n & 1023) && fb_tick()) return FB_STOPPED;
         r ^= r << 13; r ^= r >> 17; r ^= r << 5;
         x = (int)(r & (W - 1)); y = (int)(r >> 8 & (H - 1));
         k = (int)(r >> 15 & (SIZES - 1)); far = reach[k];
@@ -80,11 +85,11 @@ void fb_grain_make(const fb_film *f, float slope, int dots, fb_tables *t)
      * the processor's cache. What is made here lies in the way of that, so it
      * goes to the end of the room first. */
     amp = (float)f->grain * faint * FB_GRAIN_AMP * 0.35355339f / FB_MAX(slope, 0.05f) / fb_sqrtf(total / (W * H) + 1.0f);
-    for (i = 0; i < W * H; i++) { float q = (float)sum[i] * amp; k = (int)(q < 0 ? q - 0.5f : q + 0.5f); out[i] = (uint8_t)(FB_CLAMP(k, -63, 63) + 64); }
-    memmove(out + W * H, out, W * H);
+    for (i = 0; i < W * H; i++) { float q = (float)sum[i] * amp; k = (int)(q < 0 ? q - 0.5f : q + 0.5f); flat[i] = (uint8_t)(FB_CLAMP(k, -63, 63) + 64); }
+    if (!room) { flat = (uint8_t *)t->tone - W * H; memmove(flat, out, W * H); }
     for (k = 0; k < W / 16; k++) for (j = 0; j < H + 8; j++) for (i = 0; i < 16; i++) {
         static const uint8_t place[4] = { 0, 2, 1, 3 };
-        out[(k * (H + 8) + j) * 16 + (i & 12) + place[i & 3]] = out[W * H + (j & (H - 1)) * W + k * 16 + i];
+        out[(k * (H + 8) + j) * 16 + (i & 12) + place[i & 3]] = flat[(j & (H - 1)) * W + k * 16 + i];
     }
 
     /* Each color has a layer of its own in the film, and they don't share
@@ -95,6 +100,7 @@ void fb_grain_make(const fb_film *f, float slope, int dots, fb_tables *t)
         if (f->bw) a = b = 0;
         t->tint[i] = ((uint32_t)(a * FB_GRAIN_TINT) << 16) + (uint32_t)(b * FB_GRAIN_TINT * 5 / 4);
     }
+    return FB_OK;
 }
 
 static uint32_t mixed(uint32_t x) { x *= 2654435761u; x ^= x >> 15; x *= 0x85EBCA6Bu; return x ^ x >> 13; }

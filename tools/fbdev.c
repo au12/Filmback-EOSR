@@ -4,7 +4,7 @@
  *
  *     fbdev FILM.FLM IN.CR3 OUT.JPG [--phone] [--ev 0.3] [--auto] [--quality 92]
  *           [--wb camera|film] [--no-grain] [--no-glow] [--seed N]
- *           [--stamp 1|2|3] [--note TEXT] [--no-thumb] [--memory MB]
+ *           [--stamp 1|2|3] [--note TEXT] [--by TEXT] [--no-thumb] [--memory MB]
  *     fbdev FILM.FLM IN.CR3 OUT.PPM --show W H [--part X Y W H]
  *                                                  the photo as the camera's screen has it
  *     fbdev --info IN.CR3 ...
@@ -96,7 +96,7 @@ int main(int argc, char **argv)
 
     if (argc >= 3 && !strcmp(argv[1], "--check")) {
         for (rc = 0, i = 2; i < argc; i++) {
-            if (load(argv[i], &film) || fb_film_bake(&film, fb_matrix_r, 6720, &tab)) { rc = 1; continue; }
+            if (load(argv[i], &film) || fb_film_bake(&film, fb_matrix_r, FB_FULL_W, &tab)) { rc = 1; continue; }
             printf("%-20s %s\n", film.name, film.desc);
         }
         return rc;
@@ -128,6 +128,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--part") && i + 4 < argc) { part.x = atoi(n); part.y = atoi(argv[i + 2]); part.w = atoi(argv[i + 3]); part.h = atoi(argv[i + 4]); i += 4; }
         else if (!strcmp(argv[i], "--no-thumb")) o.no_thumb = 1;
         else if (!strcmp(argv[i], "--note")) o.note = n, i++;
+        else if (!strcmp(argv[i], "--by")) o.software = n, i++;
         else if (!strcmp(argv[i], "--memory")) i++;
         else { fprintf(stderr, "fbdev: unknown option %s\n", argv[i]); return 2; }
     }
@@ -137,7 +138,7 @@ int main(int argc, char **argv)
     rc = fb_raw_open(&w, &io, &q);
     matrix = rc ? NULL : fb_matrix_for(q.model);
     if (!rc && !matrix) { fprintf(stderr, "fbdev: %s is not known, so it gets the EOS R's colors\n", q.model); matrix = fb_matrix_r; }
-    if (!rc) rc = fb_film_bake(&film, matrix, o.size == FB_PHONE ? q.small.out_w : q.full.out_w, &tab);
+    if (!rc) rc = fb_film_bake(&film, matrix, o.size == FB_PHONE ? FB_PHONE_W : FB_FULL_W, &tab);
     if (rc) { fprintf(stderr, "fbdev: %s: %s\n", argv[2], fb_error(rc)); remove(argv[3]); return 1; }
     f.calls = 0; t0 = now();
     if (show_w) {

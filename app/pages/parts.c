@@ -46,6 +46,7 @@ int photo_at(int x, int y, int w, int h, uint32_t key, int film_is, int ev)
     const image *im = want_photo(key, film_is, ev, w, h);
     d_fill(x, y, w, h, 0x0C0B0A);
     if (im) { d_image_in(x, y, w, h, im); return 1; }
+    if (w > 200 && (im = small_photo(key, film_is, ev, w, h)) != NULL) { d_image_wide(x, y, w, h, im, 0, page.h); return 1; }
     if (want_trouble(key)) {
         if (w > 200) d_center(x + w / 2, y + h / 2 + 11, 32, QUIET, trouble_word(key));
         else d_icon(x + w / 2 - 18, y + h / 2 - 18, 36, I_CROSS, 40, LINE);

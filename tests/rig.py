@@ -152,6 +152,21 @@ class R:
         if self.state.stage in (1, 2):
             self.close()
 
+    LAB = ("on", "stop", "roll", "frame", "frames", "key", "ev", "film", "total", "done", "row", "rows", "prints", "failed", "result")
+
+    @property
+    def lab(self):
+        """What the darkroom knows."""
+        d = dict(zip(self.LAB, self.var("lab", len(self.LAB))))
+        d["result"] -= (d["result"] >> 31) << 32
+        return d
+
+    @property
+    def working(self):
+        """Is it developing, or about to?"""
+        s = self.state
+        return s.stage in (1, 2) and s.page == "darkroom" and (self.var("lab") == 1 or self.lab["result"] < 0)
+
     # ---- the card
     def card(self):
         """What is on it now, as a folder; it goes away with the test."""

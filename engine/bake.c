@@ -363,12 +363,13 @@ void fb_film_look(const fb_film *f, const float *rgb, int n, float *out)
 }
 
 /* Grain, measured against the slope of the tone table at middle gray. */
-void fb_film_grain(const fb_film *f, int dots, fb_tables *t)
+int fb_film_grain(const fb_film *f, int dots, fb_tables *t, void *room)
 {
     const int i = FB_TONE_LO + FB_E_ZERO + FB_E_STOP * 4;
-    fb_grain_make(f, (float)(t->tone[i + 100] - t->tone[i - 100]) / 1600.0f, dots, t);
-    t->has_grain = f->grain > 0;
+    t->has_grain = f->grain > 0; t->dots = 0;           /* for none yet: it may be stopped */
+    if (fb_grain_make(f, (float)(t->tone[i + 100] - t->tone[i - 100]) / 1600.0f, dots, t, room)) return FB_STOPPED;
     t->dots = (uint16_t)dots;
+    return FB_OK;
 }
 
 int fb_film_bake(const fb_film *f, const int16_t cam_xyz[9], int dots, fb_tables *t)
@@ -396,7 +397,7 @@ int fb_film_bake(const fb_film *f, const int16_t cam_xyz[9], int dots, fb_tables
         t->tone[i] = (int16_t)round_i((a + (z - a) * (float)(i & 7) * 0.125f - 128.0f) * 8.0f);
     }
 
-    fb_film_grain(f, dots, t);
+    if (fb_film_grain(f, dots, t, NULL)) return FB_STOPPED;
 
     /* the color table */
     for (g = 0; g < FB_NODES; g++) for (b = 0; b < FB_NODES; b++) for (r = 0; r < FB_NODES; r++) {
