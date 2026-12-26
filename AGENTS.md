@@ -53,6 +53,13 @@ anything about the R's insides.
 - A full roll develops by itself after a countdown of 20 seconds. Any button stops it.
 - Assembly has a C version beside it that gives the same bits. Prints from the camera, from
   `fbdev` and from the Film Lab are the same, dot for dot.
+- **The films come from [au12/Filmback](https://github.com/au12/Filmback)** and are changed there, for all
+  cameras at once. `films/` here is a copy, and `tools/films.py test` fails if somebody changed it. If a film
+  looks wrong on this camera only, this camera is what gets fixed. The master of `tools/films.py` is there too.
+- `.github/workflows/films.yml` looks for new films once a week, tests them and opens a pull request. It is the
+  one workflow that runs by a clock, and the one thing that comes as a pull request. Adam wanted it so. It takes
+  over recipes and colors, never a program, and merges nothing.
+- The card script never replaces a film that somebody has changed. `films-known.txt` in the zip tells it which.
 - The films are the 5D's, the same files. Their real names, and cartridges that are honest replicas of
   the real ones as a bow to them; the letters are our own (Barlow), never a copy of a logo or a
   scan. The built-in Tri-X 400 is Adam's own recipe. Don't match it anew without asking.

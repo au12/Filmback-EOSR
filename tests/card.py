@@ -73,6 +73,11 @@ class Card:
             with open(f"{self.kit}/card/{name}", "wb") as f:
                 f.write(b"" if name.endswith((".hid", ".en")) else os.urandom(3000))
         shutil.copy(SCRIPT, self.kit + "/prepare-card.sh")
+        # two versions of a film that once came with Filmback, and one that is gone
+        self.known = {n: os.urandom(500) for n in ("GOLD200.FLM", "HONEY200.FLM")}
+        with open(self.kit + "/films-known.txt", "w") as f:
+            for n, text in self.known.items():
+                f.write(" ".join(subprocess.run(["cksum"], input=text, capture_output=True, check=True).stdout.decode().split()) + f" {n}\n")
         self.env = dict(os.environ, PATH=f"{at}/bin:{os.environ['PATH']}", SYSTEM=system, KIND=kind, DEVICE=self.image, MOUNTED=self.files, LOG=at + "/log", HOME=self.home)
 
     def run(self, *words, **env):
@@ -127,6 +132,20 @@ def one(kind, shell, system):
         check(rc == 0 and "marked already" in said and c.head() == new, "an update", said)
         check('"lua" is switched on' in said, "it says that another module is on", said)
         check(open(c.files + "/FILMBACK/STATE1.DAT").read() == "rolls" and not os.path.exists(c.files + "/ML/modules/LOADING.LCK"), "rolls stay")
+
+        # films: an old version is replaced, an old film goes, and what somebody changed or made stays
+        there, ours = c.files + "/FILMBACK/FILMS/", open(c.kit + "/card/FILMBACK/FILMS/GOLD200.FLM", "rb").read()
+        for changed in (b"", b"GRAIN 40\n"):
+            for n, text in {**c.known, "MINE.FLM": b"NAME Mine\n"}.items():
+                with open(there + n, "wb") as f:
+                    f.write(text + changed)
+            rc, said = c.run(c.files)
+            now = {n: open(there + n, "rb").read() for n in os.listdir(there)}
+            check(rc == 0 and now["MINE.FLM"] == b"NAME Mine\n" + changed, "a film of one's own stays", said)
+            if changed:
+                check(now["GOLD200.FLM"] == c.known["GOLD200.FLM"] + changed and "HONEY200.FLM" in now and "You have changed GOLD200.FLM" in said, "a film that somebody changed stays, and it says so", said)
+            else:
+                check(now["GOLD200.FLM"] == ours and "HONEY200.FLM" not in now and "changed" not in said, "an old version is replaced, an old film goes", said)
 
         # what must not work
         rc, said = c.run("on", c.files)

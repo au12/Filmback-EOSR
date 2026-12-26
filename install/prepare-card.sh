@@ -125,6 +125,7 @@ export COPYFILE_DISABLE=1               # no ._ files from a Mac
 if [ "$WHAT" = start ]; then
     NEW=$HERE/card
     [ -f "$NEW/autoexec.bin" ] && [ -f "$NEW/ML/modules/filmback.mo" ] && [ -f "$NEW/FILMBACK/FILMS.PAK" ] || die "the folder \"card\" has to lie beside this script, as it was in the zip"
+    [ -f "$HERE/films-known.txt" ] || die "films-known.txt has to lie beside this script, as it was in the zip"
     (cd "$NEW" && find . -type f ! -name '.*') > "$T/list"
     need=$(du -sk "$NEW" | awk '{ print $1 + 1024 }'); free=$(df -Pk "$CARD" | awk 'NR == 2 { print $4 }')
     [ "$free" -gt "$need" ] || die "the card is full. It needs $((need / 1024)) MB"
@@ -135,11 +136,28 @@ if [ "$WHAT" = start ]; then
     done
     echo "Copying ..."
     rm -f "$CARD/script.req" "$CARD/extend.m" "$CARD/ML/modules/LOADING.LCK"
+    # A film that somebody has changed is theirs and stays. films-known.txt has every version of every film
+    # that ever came with Filmback; what isn't in there is somebody's own.
+    known() { grep -qx "$(cksum < "$1" | awk '{ print $1, $2 }') $2" "$HERE/films-known.txt"; }
+    : > "$T/kept"
     while read -r f; do
+        case $f in ./FILMBACK/FILMS/*)
+            n=$(basename "$f")
+            if [ -f "$CARD/$f" ] && ! cmp -s "$NEW/$f" "$CARD/$f" && ! known "$CARD/$f" "$n"; then
+                echo "You have changed $n, so yours stays. Filmback's is in the folder card/FILMBACK/FILMS."
+                echo "$f" >> "$T/kept"
+                continue
+            fi ;;
+        esac
         mkdir -p "$CARD/$(dirname "$f")" && cp "$NEW/$f" "$CARD/$f" || die "$f can't be written"
     done < "$T/list" || exit 1
+    # Films that Filmback doesn't have any more go, unless they were changed
+    for old in "$CARD"/FILMBACK/FILMS/*; do
+        n=$(basename "$old")
+        [ -f "$old" ] && [ ! -e "$NEW/FILMBACK/FILMS/$n" ] && known "$old" "$n" && rm -f "$old"
+    done
     sync
-    while read -r f; do cmp -s "$NEW/$f" "$CARD/$f" || die "$f arrived damaged. Try again, or another card"; done < "$T/list" || exit 1
+    while read -r f; do grep -qxF "$f" "$T/kept" || cmp -s "$NEW/$f" "$CARD/$f" || die "$f arrived damaged. Try again, or another card"; done < "$T/list" || exit 1
 else
     # A card that starts Magic Lantern is not one for scripts
     [ ! -e "$CARD/autoexec.bin" ] || die "Magic Lantern is on this card. Use another one, or format this one in the camera first"

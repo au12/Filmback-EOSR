@@ -142,16 +142,19 @@ zip: card camera
 	printf "\nFILMBACK/ and ML/modules/filmback.mo are Filmback, GPL 2 or later: https://github.com/au12/Filmback-EOSR\n" >> $(B)/$(NAME)/SOURCES.txt
 	cp docs/OFL.txt $(B)/$(NAME)/LICENSE-letters.txt
 	cp films/LICENSE.md $(B)/$(NAME)/LICENSE-films.md
+	cp films/SHIPPED.TXT $(B)/$(NAME)/films-known.txt
 	chmod +x $(B)/$(NAME)/prepare-card.sh
 	cd $(B) && find $(NAME) -type f | sort | zip -q -X $(NAME).zip -@
 	@echo "$(B)/$(NAME).zip"
 
 # ---- the tests. Each part stands for itself: make -j4 test
-TESTS   := engine crx walk web card opening rolls trouble
+TESTS   := engine films crx walk web card opening rolls trouble
 .PHONY: $(addprefix test-,$(TESTS)) site zip screens samples
 test: $(addprefix test-,$(TESTS))
 test-engine: $(B)/armtest
 	qemu-arm $(B)/armtest 20000
+test-films: host
+	$(PY) tools/films.py test
 test-crx: host $(B)/fbdev-san $(B)/fbdev-arm raws
 	$(PY) tests/crx.py
 test-walk: host card raws

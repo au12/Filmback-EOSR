@@ -35,7 +35,7 @@ itself as a program that takes pictures of its pages. `build/vr/vr` is the virtu
 | `app/pages/` | One file a page |
 | `app/maker.c`, `cache.c` | What the pages ask for, one thing after another, and where it is kept |
 | `ml/` | The EOS R's side of `app/sys.h`: Magic Lantern and Canon |
-| `films/` | The recipes |
+| `films/` | The recipes, a copy of those in [au12/Filmback](https://github.com/au12/Filmback) |
 | `web/` | The Film Lab. `web/cam.c` is the browser's side of `app/sys.h` |
 | `vr/` | The virtual EOS R |
 | `tools/` | Raws from photos, letters, packing, the pictures for these pages |
@@ -44,8 +44,10 @@ itself as a program that takes pictures of its pages. `build/vr/vr` is the virtu
 
 ## Adding things
 
-**A film:** a text file in `films/`, eight letters at most before the dot, and a line in
-`films/ORDER.TXT`. [The keys.](films.md#your-own)
+**A film:** in [au12/Filmback](https://github.com/au12/Filmback), for all cameras. `films/` here is a copy of
+it. `python3 tools/films.py update` fetches the newest, `python3 tools/films.py test` says whether they are as
+they came and look here as on the other cameras. Once a week a workflow does both and opens a pull request.
+[The words of a recipe.](films.md#your-own)
 
 **A setting:** a field in `settings` in `app/app.h` (take it from `spare`, so that old state files still
 fit), a line in the table in `app/pages/setup.c`, and the code that looks at it.
@@ -113,6 +115,7 @@ virtual one first, then fix Filmback.** Write it down in [eos-r.md](eos-r.md), w
 | | |
 |---|---|
 | `make test-engine` | Assembly against C, bit for bit |
+| `make test-films` | The films are as they came, and look as on the other cameras: 192 colors each |
 | `make test-crx` | The numbers in a raw against LibRaw's; prints from the ARM program against the computer's; damaged files under a memory checker. Give it real raws: `python3 tests/crx.py IMG_0001.CR3` |
 | `make test-walk` | Somebody presses this and that for a long time: every photo comes up |
 | `make test-opening` | Opening, closing, the shutter button at hundreds of moments, Canon in between |

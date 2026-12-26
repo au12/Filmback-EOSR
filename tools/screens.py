@@ -2,7 +2,7 @@
 """screens.py - takes the pictures in the documentation again.
 
     make screens [ONLY=home,sheet]      docs/screenshots
-    make samples                        docs/films
+    make samples                        docs/films. screens.py samples GOLD200.FLM ...: only what shows those
 
 The screens come out of the virtual EOS R, which runs the file that goes on the camera's card: what
 is on the display, dot for dot. The raws are made from the photos in docs/photos.
@@ -190,7 +190,7 @@ def rolls(only):
     r.end()
 
 
-def samples():
+def samples(only=()):
     """Every film on the same four photos, and six films on one photo each."""
     os.makedirs(SAMPLES, exist_ok=True)
 
@@ -202,14 +202,17 @@ def samples():
         return im
 
     with open(os.path.join(ROOT, "films", "ORDER.TXT")) as f:
-        order = f.read().split()
+        order = [x for x in f.read().split() if not only or x in only]
     for film in order:
         s = Image.new("RGB", (360 * 4 + 18, 240), (255, 255, 255))
         for i, n in enumerate(["coffee", "cat", "rocket", "station"]):
             s.paste(printed(film, n, 360, 240), (i * 366, 0))
         s.save(os.path.join(SAMPLES, film.split(".")[0].lower() + ".jpg"), quality=86)
+    six = ["PORTR400.FLM", "GOLD200.FLM", "VELVIA50.FLM", "KODACHRM.FLM", "CINE800T.FLM", "TRIX400.FLM"]
+    if only and not set(six) & set(only):
+        return
     s = Image.new("RGB", (480 * 3 + 16, 320 * 2 + 8), (255, 255, 255))
-    for i, film in enumerate(["PORTR400.FLM", "GOLD200.FLM", "VELVIA50.FLM", "KODACHRM.FLM", "CINE800T.FLM", "TRIX400.FLM"]):
+    for i, film in enumerate(six):
         s.paste(printed(film, "cat" if i < 3 else "rocket", 480, 320), (i % 3 * 488, i // 3 * 328))
     s.save(os.path.join(SAMPLES, "sheet.jpg"), quality=88)
 
@@ -226,8 +229,8 @@ PARTS = [rolls, for_the_lab]
 
 if __name__ == "__main__":
     os.makedirs(SHOTS, exist_ok=True)
-    if sys.argv[1:] == ["samples"]:
-        samples()
+    if sys.argv[1:2] == ["samples"]:
+        samples(sys.argv[2:])
         sys.exit()
     words = [w for a in sys.argv[1:] for w in a.split(",") if w]
     for part in PARTS:

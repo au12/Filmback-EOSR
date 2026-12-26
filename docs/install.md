@@ -114,7 +114,8 @@ well it leaves its modules out, once. [More on that](troubleshooting.md#starting
 ## Updating
 
 Run `prepare-card.sh` of the new version, without formatting the card. Rolls, prints, settings and
-films of your own stay. Leave the camera's start-up switch alone, it is on.
+films of your own stay, and so does a film of Filmback's that you have changed. A roll that isn't
+developed yet gets the new version's look, so develop first if you like it as it is. Leave the camera's start-up switch alone, it is on.
 
 Please use the Magic Lantern that comes with it. Filmback needs a newer one than the last that its
 author has published as a package, and has only been tested with this one.

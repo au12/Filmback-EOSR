@@ -17,4 +17,4 @@ The first Filmback for the EOS R: load a film, shoot raw at full speed, develop 
 - **The prints:** every roll, what is printed and what waits; print it again on another film; make room on the card.
 - **Buttons, dials and touch,** each enough for everything.
 - **Film Lab:** a web page that develops EOS R raws with the camera's own engine, makes films, and has the camera itself in it to try.
-- **A card script** for Mac and Linux that finds out the firmware, turns the start-up switch on and off, prepares cards and reads the report.
+- **A card script** for Mac and Linux that finds out the firmware, turns the start-up switch on and off, prepares cards and reads the report. A film that you have changed stays as you made it.
