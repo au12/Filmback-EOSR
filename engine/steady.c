@@ -25,6 +25,7 @@ void fb_hue_make(uint16_t *hue, uint32_t gain)
     fb_brighter(level, gain);
     for (i = 0; i < W * H; i++, hue += 3, to += 4) {
         uint32_t both; int g;
+        if (fb_tick && !(i % (W * 32))) fb_tick();      /* others want to work as well. If it is to stop, the next one says so again */
         memcpy(v, hue, sizeof v);
         g = level[v[1]] - FB_HUE_NONE;
         both = (uint32_t)(level[v[0]] - g) << 16 | (uint32_t)(level[v[2]] - g);

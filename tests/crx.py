@@ -44,11 +44,14 @@ def libraw(path, out):
     return ours.size == theirs.size and np.array_equal(ours.reshape(theirs.shape), theirs), f"{theirs.size} numbers"
 
 
-def assembly(path, out, *more):
+LAYERS = "NAME Layers\nCONTRAST 92\nLAYERS 70 26 4 -6 104 2 3 12 85\nMIX 110 -8 -2 0 100 0 0 -4 104\nCURVE 0 6 128 126 255 250\nHALATION 60 232 26\nGRAIN 20\n"
+
+
+def assembly(path, out, *more, film=GOLD):
     """The program for the camera's processor and the one for this computer."""
     one, two = out + ".jpg", out + ".arm.jpg"
-    subprocess.run([FBDEV, GOLD, path, one, *more], check=True, capture_output=True)
-    subprocess.run(["qemu-arm", os.path.join(BUILD, "fbdev-arm"), GOLD, path, two, *more], check=True, capture_output=True)
+    subprocess.run([FBDEV, film, path, one, *more], check=True, capture_output=True)
+    subprocess.run(["qemu-arm", os.path.join(BUILD, "fbdev-arm"), film, path, two, *more], check=True, capture_output=True)
     same = open(one, "rb").read() == open(two, "rb").read()
     os.remove(one)
     os.remove(two)
@@ -80,6 +83,9 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as d, ThreadPoolExecutor(os.cpu_count()) as pool:
         jobs = [(f"{os.path.basename(p)}: as LibRaw reads it", pool.submit(libraw, p, f"{d}/r{i}")) for i, p in enumerate(mine + sys.argv[1:])] if rawpy else []
         jobs += [(f"{os.path.basename(p)} {' '.join(more)}: the same print from both", pool.submit(assembly, p, f"{d}/a{i}", *more)) for i, (p, more) in enumerate([(raw(i), ("--phone",) if i % 2 else ()) for i in range(8)])]
+        with open(f"{d}/layers.flm", "w") as f:             # a film whose layers see each other's light
+            f.write(LAYERS)
+        jobs += [("LAYERS: the same print from both", pool.submit(assembly, raw(2), f"{d}/l", film=f"{d}/layers.flm"))]
         jobs += [(f"damaged file {i}", pool.submit(damaged, i, f"{d}/d{i}")) for i in range(int(os.environ.get("DAMAGED", 90)))]
         for name, job in jobs:
             check(*[job.result()[0], name, job.result()[1]])

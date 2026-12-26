@@ -1,6 +1,7 @@
 /*
  * armtest.c - holds each assembly loop against its C version, on random and on
- * awkward data. An ARM program; qemu-arm runs it.
+ * awkward data, and looks at what a recipe's LAYERS do to a film's tables. An ARM
+ * program; qemu-arm runs it.
  *
  *     qemu-arm build/armtest [rounds]
  *
@@ -189,10 +190,34 @@ static void block(void)
     same("fb_huff", out[0], out[1], sizeof out[0]);
 }
 
+/* ---- what the film's layers see of the light */
+
+static fb_tables *baked(const char *text, int k)
+{
+    static fb_tables t[2] __attribute__((aligned(32))); static fb_film f; int line;
+    memset(&t[k], 0, sizeof t[k]);
+    if (fb_film_parse(text, (uint32_t)strlen(text), &f, &line) || fb_film_bake(&f, fb_matrix_r, FB_FULL_W, &t[k])) { printf("LAYERS: no tables from %s", text); exit(1); }
+    return &t[k];
+}
+
+static void layers(void)
+{
+    static const char *const wrong[] = { "NAME A\nLAYERS 100 0 0 10 5 0 0 0 100\n", "NAME A\nLAYERS 100 0 0 0 100 0\n" };
+    static fb_film f; const fb_tables *a, *b; int i, line;
+    same("LAYERS that see one color each", baked("NAME A\n", 0), baked("NAME A\nLAYERS 100 0 0 0 100 0 0 0 100\n", 1), sizeof *a);
+    same("LAYERS in black and white", baked("NAME A\nBW 30 59 11\n", 0), baked("NAME A\nBW 30 59 11\nLAYERS 60 30 10 -20 130 -10 5 25 70\n", 1), sizeof *a);
+    same("a row of LAYERS is brought to 100", baked("NAME A\nLAYERS 70 30 0 0 100 0 -10 10 100\n", 0), baked("NAME A\nLAYERS 140 60 0 0 200 0 -20 20 200\n", 1), sizeof *a);
+    a = baked("NAME A\n", 0); b = baked("NAME A\nLAYERS 60 30 10 -20 130 -10 5 25 70\n", 1);
+    if (!memcmp(a->node, b->node, sizeof a->node)) { printf("LAYERS change nothing\n"); exit(1); }
+    for (i = 0; i < FB_TONE_N; i++) if (a->tone[i] - b->tone[i] > 1 || b->tone[i] - a->tone[i] > 1) { printf("LAYERS: gray %d is %d, without them %d\n", i, b->tone[i], a->tone[i]); exit(1); }
+    for (i = 0; i < FB_NODES; i++) if (b->node[(i * FB_NODES + FB_NODES / 2) * FB_NODES + FB_NODES / 2].cc) { printf("LAYERS: gray %d has a color\n", i); exit(1); }
+    for (i = 0; i < 2; i++) if (fb_film_parse(wrong[i], (uint32_t)strlen(wrong[i]), &f, &line) != FB_E_RECIPE || line != 2) { printf("LAYERS: a row that adds up to nothing is taken\n"); exit(1); }
+}
+
 int main(int argc, char **argv)
 {
     const int rounds = argc > 1 ? atoi(argv[1]) : 2000;
-    tables();
+    tables(); layers();
     for (round_no = 0; round_no < rounds; round_no++) { crx(); tile(); block(); }
     printf("armtest: %d rounds, all 10 loops the same as in C\n", rounds);
     return 0;

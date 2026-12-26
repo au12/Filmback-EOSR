@@ -197,10 +197,11 @@ int fb_light_read(fb_light *l, const fb_io *io, const fb_raw *r, uint8_t *mem, u
                     l->hist[fb_e_of(s) >> 5] += x > 96 && x < 288 && cell > 64 && cell < 200 ? 2 : 1;
                 }
                 if (l->map) {
-                    /* what comes back from the film's base, which is red more than anything */
-                    const int any = FB_MAX(FB_MAX(FB_MAX(o.r[a], q.r[b]), FB_MAX(o.b[a], q.b[b])), FB_MAX(FB_MAX(o.g[a], q.g[b]), FB_MAX(o.g[b], q.g[a])));
-                    lr = lr * (l->gr >> 4) >> 8; lb = lb * (l->gb >> 4) >> 8;
-                    l->map[cell * FB_GLOW_W + x] = fb_glow_cell((FB_MIN(lr, most) * 128 + FB_MIN(lg, most) * 102 + FB_MIN(lb, most) * 26) >> 8, any >= full);
+                    /* the glow exposes the film's red layer: so 7/4 of the red less 3/4 of the
+                     * green, since a good part of a green light gets through a sensor's red */
+                    const int red = FB_MAX(FB_MAX(o.r[a], o.r[b]), FB_MAX(q.r[a], q.r[b]));
+                    lr = lr * (l->gr >> 4) >> 8;
+                    l->map[cell * FB_GLOW_W + x] = fb_glow_cell((uint32_t)FB_MAX((int)FB_MIN(lr, most) * 7 - (int)FB_MIN(lg, most) * 3, 0) >> 2, red >= full);
                 }
             }
             cell++;
