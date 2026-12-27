@@ -177,7 +177,7 @@ def rolls(only):
     r.shot("roll")
     r.press("menu", "menu")
     to(r, 4)
-    r.press("set", "set")               # full size from here on
+    r.press("set", "set", "set")        # full size from here on
     r.shot("settings")
     to(r, 11, "next", "prev")
     r.press("set")
