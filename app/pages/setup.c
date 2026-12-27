@@ -9,7 +9,7 @@ typedef struct { const char *name, *help, *value[4]; uint8_t at; } setting;
 #define AT(what) (uint8_t)offsetof(settings, what)
 enum { SIZE = 1, WB, EVEN, EFFECTS, DATE, BESIDE, FULL, COUNTER, PICTURE, ML_MENU, HELP_ };
 static const setting is[] = {
-    { "Print size", "The smaller, the quicker.", { "Full 6720x4480", "Phone 1620x1080", "Half 3360x2240", "Third 2240x1493" }, AT(size) },
+    { "Print size", "Phone is quickest.", { "Full 6720x4480", "Phone 1620x1080", "Half 3360x2240" }, AT(size) },
     { "White balance", "The film" APOSTROPHE "s: lamps turn orange.", { "The camera" APOSTROPHE "s", "The film" APOSTROPHE "s" }, AT(wb) },
     { "Even out brightness", "Lifts dark photos, calms bright ones.", { "Off", "On" }, AT(even) },
     { "Grain and glow", "Only some films glow.", { "Both", "Grain", "Glow", "None" }, AT(effects) },

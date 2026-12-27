@@ -21,7 +21,7 @@ static void enter(void)
 /* So many prints fit on the card. -1: not known, or more than enough. */
 static int fits(int n)
 {
-    const int mb = cam_room(), each = st.set.size == FB_PHONE ? 1 : st.set.size == FB_THIRD ? 2 : st.set.size == FB_HALF ? 4 : 11;
+    const int mb = cam_room(), each = st.set.size == FB_PHONE ? 1 : st.set.size == FB_HALF ? 4 : 11;
     return mb < 0 || mb / each >= n ? -1 : mb / each;
 }
 

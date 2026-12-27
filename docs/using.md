@@ -158,7 +158,7 @@ SET goes to the next value, and it counts at once.
 
 | | |
 |---|---|
-| Print size | *Full*, 6720 x 4480, 7 to 14 MB. Or *Phone*, 1620 x 1080, half a megabyte, six times as quick. Being tried: *Half*, 3360 x 2240, and *Third*, 2240 x 1493 |
+| Print size | *Full*, 6720 x 4480, 7 to 14 MB. Or *Phone*, 1620 x 1080, half a megabyte, six times as quick. Or *Half*, 3360 x 2240, about 2 MB, a third quicker from RAW; from C-RAW it saves little |
 | White balance | *The camera's*: as the camera was set. *The film's*: daylight film under a lamp turns orange, as it used to |
 | Even out brightness | Lifts dark photos and calms bright ones, frame by frame, as a photo lab would |
 | Grain and glow | Without either, if you like the colors but not that. Only some films glow |

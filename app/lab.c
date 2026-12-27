@@ -40,12 +40,12 @@ int lab_waiting(int *rolls)
 }
 
 /* Where it is kept how long a print of this size takes. */
-uint16_t *lab_took(int size) { return size < 2 ? &st.set.ms[size] : &st.set.ms_less[size - 2]; }
+uint16_t *lab_took(int size) { return size < 2 ? &st.set.ms[size] : &st.set.ms_half; }
 
 /* Seconds for so many frames: as it was the last time, or as it has been worked out. */
 int lab_guess(int frames)
 {
-    static const uint16_t about[4] = { 280, 48, 200, 180 }; const uint16_t took = *lab_took(st.set.size); const int tenths = took ? took : about[st.set.size];
+    static const uint16_t about[3] = { 280, 48, 200 }; const uint16_t took = *lab_took(st.set.size); const int tenths = took ? took : about[st.set.size];
     return (frames * tenths + 9) / 10;
 }
 

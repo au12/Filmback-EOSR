@@ -127,13 +127,12 @@ void fb_tile_render_c(fb_tile *t, const uint32_t *upper, const uint32_t *lower, 
 void fb_tile_green_arm(fb_tile *t, const uint16_t *raw, int half);
 void fb_tile_render_arm(fb_tile *t, const uint32_t *upper, const uint32_t *lower, const uint32_t *tint);
 
-/* ---- smaller prints from the full raw (less.c) ---- */
-/* The part of the raw that a piece of such a print is made of: 16 x by samples across and down,
- * and FB_LESS_MORE. It begins FB_LESS_FROM(by) samples to the right of the piece and below it. */
-#define FB_LESS_MOST 3
+/* ---- half-size prints from the full raw (less.c) ---- */
+/* The part of the raw that a piece of such a print is made of: 32 samples across and down,
+ * and FB_LESS_MORE. It begins FB_LESS_FROM samples to the right of the piece and below it. */
 #define FB_LESS_MORE 8
-#define FB_LESS_FROM(by) (2 * (by) - 2)
-void fb_tile_less(fb_tile *t, const uint16_t *raw, int half, int by);
+#define FB_LESS_FROM 2
+void fb_tile_half(fb_tile *t, const uint16_t *raw, int half);
 
 /* ---- hot pixels and specks of color (clean.c) ---- */
 

@@ -2,7 +2,7 @@
  * fbdev.c - Filmback's film engine on a computer: the same code that runs
  * in the camera, on files.
  *
- *     fbdev FILM.FLM IN.CR3 OUT.JPG [--phone|--half|--third] [--ev 0.3] [--auto] [--quality 92]
+ *     fbdev FILM.FLM IN.CR3 OUT.JPG [--phone|--half] [--ev 0.3] [--auto] [--quality 92]
  *           [--wb camera|film] [--no-grain] [--no-glow] [--seed N]
  *           [--stamp 1|2|3] [--note TEXT] [--by TEXT] [--no-thumb] [--memory MB]
  *     fbdev FILM.FLM IN.CR3 OUT.PPM --show W H [--part X Y W H]
@@ -121,7 +121,6 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--wb")) o.wb = n[0] == 'f', i++;
         else if (!strcmp(argv[i], "--phone")) o.size = FB_PHONE;
         else if (!strcmp(argv[i], "--half")) o.size = FB_HALF;
-        else if (!strcmp(argv[i], "--third")) o.size = FB_THIRD;
         else if (!strcmp(argv[i], "--auto")) o.auto_ev = 1;
         else if (!strcmp(argv[i], "--no-grain")) o.no_grain = 1;
         else if (!strcmp(argv[i], "--no-glow")) o.no_glow = 1;

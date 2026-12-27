@@ -46,19 +46,19 @@ def scan(b):
 
 
 def same(job):
-    """Both make a print. extra: brightness, white balance, evened out, date, for the phone."""
+    """Both make a print. extra: brightness, white balance, evened out, date, size."""
     i, film, photo, extra = job
     out = os.path.join(BUILD, f"web{i}.jpg")
-    ev, wb, even, stamp, phone = extra
-    flags = ["--ev", str(ev / 100), "--stamp", str(stamp)] + ["--wb", "film"] * wb + ["--auto"] * even + ["--phone"] * phone
+    ev, wb, even, stamp, size = extra
+    flags = ["--ev", str(ev / 100), "--stamp", str(stamp)] + ["--wb", "film"] * wb + ["--auto"] * even + [[], ["--phone"], ["--half"]][size]
     subprocess.run([FBDEV, film, photo, out, "--seed", str(i + 1)] + flags, check=True, capture_output=True)
     r = subprocess.run(["node", TEST, "print", lab, photo, film, out, str(i + 1)] + [str(x) for x in extra], capture_output=True, text=True)
     os.remove(out)
     return r.returncode == 0, f"{os.path.basename(film)}, {os.path.basename(photo)}, {extra}: the same print, dot for dot", r.stdout + r.stderr[-400:]
 
 
-jobs = [(i, film, raw(i), (0, 0, 0, 0, int(i % 3 == 2))) for i, film in enumerate(films)] + [(len(films), films[0], raw("big"), (0,) * 5)]
-jobs += [(len(films) + 1 + i, films[i * 3], raw(i), extra) for i, extra in enumerate([(33, 0, 0, 1, 0), (-100, 1, 0, 2, 0), (0, 0, 1, 3, 1), (66, 1, 1, 0, 0)])]
+jobs = [(i, film, raw(i), (0, 0, 0, 0, (0, 2, 1)[i % 3])) for i, film in enumerate(films)] + [(len(films), films[0], raw("big"), (0,) * 5)]
+jobs += [(len(films) + 1 + i, films[i * 3], raw(i), extra) for i, extra in enumerate([(33, 0, 0, 1, 0), (-100, 1, 0, 2, 0), (0, 0, 1, 3, 1), (66, 1, 1, 0, 2)])]
 with ThreadPoolExecutor(4) as pool:
     for ok, name, more in pool.map(same, jobs):
         check(ok, name, more)

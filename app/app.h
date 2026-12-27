@@ -110,10 +110,10 @@ typedef struct {
     uint16_t job_roll;                  /* ... of this roll; 0: all that wait */
     char     prefix[5];                 /* what the names of your photos begin with */
     uint8_t  spare1;
-    uint16_t ms_less[2];                /* what a print took at half and at third size */
-    uint8_t  spare[16];
+    uint16_t ms_half;                   /* what a print took at half size */
+    uint8_t  spare[18];
 } settings;
-_Static_assert(sizeof(settings) == 60 && offsetof(settings, ms_less) == 40, "old state files have to fit");
+_Static_assert(sizeof(settings) == 60 && offsetof(settings, ms_half) == 40, "old state files have to fit");
 
 typedef struct {
     settings set;

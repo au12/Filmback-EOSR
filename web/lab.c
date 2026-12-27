@@ -40,7 +40,7 @@ PAGE void lab_clear(void) { if (kept_up_to) used = kept_up_to; }
  * one of these functions means or takes, counts lab_api() up. */
 
 PAGE int lab_api(void) { return 1; }
-PAGE int lab_wide(int size) { return size == FB_FULL ? FB_FULL_W : size == FB_PHONE ? FB_PHONE_W : 0; }    /* the longer side of a print; 0: no such size */
+PAGE int lab_wide(int size) { return size >= FB_FULL && size <= FB_HALF ? fb_print_w(size) : 0; }    /* the longer side of a print; 0: no such size */
 PAGE uint32_t lab_print_room(int size) { return size == FB_FULL ? 60000000 : 8000000; }                    /* what the largest print may need */
 /* The grain that the camera gives a photo. KEY in app/rolls.c */
 PAGE uint32_t lab_seed(int folder, int number, int adobe) { (void)adobe; return (uint32_t)folder * 10000u + (uint32_t)number; }
@@ -272,7 +272,7 @@ static void io_finish(void *ctx, fb_job *j) { (void)ctx; (void)j; }
 static int io_tick(void *ctx, int done, int total) { (void)ctx; (void)done; (void)total; return 0; }
 static fb_result last; static fb_opts opts;
 
-/* The camera's settings. ev: 1/100 stop; size: FB_FULL, FB_PHONE. */
+/* The camera's settings. ev: 1/100 stop; size: FB_FULL ... */
 PAGE void lab_opts(int ev, int wb, int even, int no_grain, int no_glow, int stamp, int size)
 {
     memset(&opts, 0, sizeof opts);
@@ -289,9 +289,9 @@ PAGE int lab_develop(const uint8_t *raw, uint32_t n, uint8_t *print, uint32_t ro
     raw_at = raw; raw_size = n; to_at = print; to_room = room;
     if (!bench(&w)) return -FB_E_MEMORY;
     o.quality = (uint8_t)quality; o.seed = seed; o.software = "Filmback " VERSION; o.note = the_film.name;
-    if (o.size == FB_PHONE && fb_film_grain(&the_film, FB_PHONE_W, &tables, w.mem)) return -FB_E_RECIPE;      /* grain is made for prints of one size */
+    if (o.size && fb_film_grain(&the_film, fb_print_w(o.size), &tables, w.mem)) return -FB_E_RECIPE;      /* grain is made for prints of one size */
     rc = fb_develop(&w, &io, &tables, &o, &last);
-    if (o.size == FB_PHONE && fb_film_grain(&the_film, FB_FULL_W, &tables, w.mem)) return -FB_E_RECIPE;
+    if (o.size && fb_film_grain(&the_film, FB_FULL_W, &tables, w.mem)) return -FB_E_RECIPE;
     return rc ? -rc : (int)last.bytes;
 }
 PAGE const char *lab_error(int code) { return fb_error(code); }

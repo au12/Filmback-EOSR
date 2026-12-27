@@ -117,8 +117,7 @@ static void summary(void)
     if (roll_get(0, &r)) say("  loaded: roll %d, %s, %d of %d frames", r.number, r.file, frames_of(&r), r.length);
     frames = lab_waiting(&waiting);
     say("  waiting: %d frames on %d rolls", frames, waiting);
-    if (st.set.ms_less[0] || st.set.ms_less[1]) say("  %d.%d s at half size, %d.%d s at a third", st.set.ms_less[0] / 10, st.set.ms_less[0] % 10, st.set.ms_less[1] / 10, st.set.ms_less[1] % 10);
-    say("  a print takes %d.%d s at full size, %d.%d s for the phone; the longest time in one go: %d min", st.set.ms[0] / 10, st.set.ms[0] % 10, st.set.ms[1] / 10, st.set.ms[1] % 10, st.set.stayed);
+    say("  a print takes %d.%d s at full size, %d.%d s at half size, %d.%d s for the phone; the longest time in one go: %d min", st.set.ms[0] / 10, st.set.ms[0] % 10, st.set.ms_half / 10, st.set.ms_half % 10, st.set.ms[1] / 10, st.set.ms[1] % 10, st.set.stayed);
     say("  last developing: %d prints, %d not", lab.prints, lab.failed);
 }
 
