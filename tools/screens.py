@@ -80,6 +80,7 @@ class Camera(rig.R):
     def scene(self, *what):
         """What is in front of the camera: Canon's own picture, while Filmback is closed."""
         path = os.path.join(RAWS, "scene.ppm")
+        os.makedirs(RAWS, exist_ok=True)
         im = Image.open(os.path.join(PHOTOS, what[0] + ".jpg")).convert("RGB")
         im.resize((720, 480), Image.LANCZOS).save(path)
         self("scene " + path)
@@ -89,6 +90,13 @@ class Camera(rig.R):
         self("press set", "run 400")
         if self.page == "sheet":
             self("press set")
+
+
+def way(a, b):
+    """So many films along the shelf from one to the other."""
+    with open(os.path.join(ROOT, "films", "ORDER.TXT")) as f:
+        shelf = [x.strip() for x in f]
+    return shelf.index(b + ".FLM") - shelf.index(a + ".FLM")
 
 
 def load(r, film, shorter=0):
@@ -124,12 +132,12 @@ def rolls(only):
     r.press("menu")
     to(r, 2)
     r.press("set")
-    r.press("next", "next")
+    r.press(*["next"] * way("GOLD200", "PORTR800"))
     r.shot("shelf")
     r.press("info")
     r.shot("shelf-all")
     r.press("info")
-    for _ in range(12):
+    for _ in range(way("PORTR800", "HP5")):
         r.press("next")
     r.shot("shelf-bw")
     r.press("menu")
@@ -152,7 +160,7 @@ def rolls(only):
     r.shot("developed")
     r.press("menu")
     # two short rolls, one of them not developed yet, and then another film, at night
-    load(r, 13, 2)
+    load(r, way("GOLD200", "TRIX400"), 2)
     r.take([ROLL[i] for i in (6, 12, 13, 14, 4, 5, 11, 7, 0, 1, 23, 22)])
     r("run 8000")
     r.open()
@@ -161,11 +169,11 @@ def rolls(only):
     done(t, r, "the second roll")
     r.until("quiet", 20000)
     r.press("menu")
-    load(r, -5)
+    load(r, way("TRIX400", "VISION5"))
     r.take([ROLL[i] for i in (2, 10, 3, 17, 4, 0, 6)])
     r("run 8000")
     r.open()
-    load(r, -1, -2)
+    load(r, way("VISION5", "CINE800T"), -2)
     r.take(NIGHT)
     r("run 4000")
     r.open()

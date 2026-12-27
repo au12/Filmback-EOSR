@@ -63,7 +63,7 @@ static void line_of_text(char *t, int room, uint32_t key)
 {
     roll r;
     if (first_time) put(t, room, key == A_SAMPLE ? "%d films. Pick one." : "Your last photo on %d films. Pick one.", films);
-    else if (shelf_for == SHELF_LOAD && for_roll(&r) && frames_of(&r) && !same(r.file, pick_is)) put(t, room, "Your %d frames stay on %s.", frames_of(&r), r.name);
+    else if (shelf_for == SHELF_LOAD && for_roll(&r) && frames_of(&r) && !same(r.file, pick_is)) { if (frames_of(&r) == 1) put(t, room, "Your frame stays on %s.", r.name); else put(t, room, "Your %d frames stay on %s.", frames_of(&r), r.name); }
     else copy(t, film[pick].desc, room);
 }
 
@@ -76,14 +76,18 @@ static int place_of(int i)
     return 33 + (i * step >> 4) + before * 11;
 }
 
+/* Side by side, as large as they can be. More than 40 films are two pages. */
+static int across(void) { return films <= 24 ? 6 : films <= 35 ? 7 : 8; }
+
 static void draw_all(uint32_t key, int ev)
 {
+    const int n = across(), rows = n == 6 ? 4 : 5, w = 1028 / n - 4, h = n == 6 ? 111 : n == 7 ? 91 : 83, step = rows == 4 ? 116 : h + 4, from = pick - pick % (n * rows);
     int i;
-    for (i = 0; i < films && i < 24; i++) {
-        const int x = i % 6 * 1028 / 6, y = 6 + i / 6 * 116;
-        photo_at(x, y, 167, 111, key, i, ev);
-        spot(ONE + i, x, y, 167, 111);
-        if (i == pick) d_outline(x, y, 167, 111, 6, 7, ui_color);
+    for (i = from; i < films && i < from + n * rows; i++) {
+        const int k = i - from, x = k % n * 1028 / n, y = 6 + k / n * step;
+        photo_at(x, y, w, h, key, i, ev);
+        spot(ONE + i, x, y, w, h);
+        if (i == pick) d_outline(x, y, w, h, 6, 7, ui_color);
     }
 }
 
@@ -177,8 +181,8 @@ static int key(int k)
     switch (k) {
     case K_NEXT: case K_RIGHT: take(pick + 1); return 1;
     case K_PREV: case K_LEFT:  take(pick - 1); return 1;
-    case K_UP:   if (view == ALL_OF_THEM) { if (pick >= 6) take(pick - 6); } else next_length(1); return 1;
-    case K_DOWN: if (view == ALL_OF_THEM) { if (pick + 6 < films) take(pick + 6); } else next_length(-1); return 1;
+    case K_UP:   if (view == ALL_OF_THEM) { if (pick >= across()) take(pick - across()); } else next_length(1); return 1;
+    case K_DOWN: if (view == ALL_OF_THEM) { if (pick + across() < films) take(pick + across()); } else next_length(-1); return 1;
     case K_INFO: view = view == ALL_OF_THEM ? BESIDE : ALL_OF_THEM; return 1;
     case K_PLAY: view = view == ALONE ? BESIDE : ALONE; return 1;
     case K_BACK: if (view != BESIDE) { view = BESIDE; return 1; } return 0;

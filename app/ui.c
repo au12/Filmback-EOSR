@@ -16,7 +16,7 @@ int ui_by_itself;
 uint32_t ui_color = 0xFABA1A;
 
 typedef struct { int16_t x, y, w, h, id; } place;
-static place place_[80];
+static place place_[112];
 static int places;
 
 typedef struct { uint8_t k; int16_t x, y; } event;
