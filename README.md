@@ -54,7 +54,7 @@ curves, colors, grain, glow and the cartridge. **Try the camera:** an EOS R with
 its shutter button. What runs there is no picture of Filmback but the program itself. Your photos stay on
 your computer.
 
-It isn't online yet. Until then: [how to open it](docs/film-lab.md).
+**[au12.github.io/Filmback](https://au12.github.io/Filmback/)**, and [what it does](https://github.com/au12/Filmback/blob/main/docs/film-lab.md).
 
 ## Safe by design
 

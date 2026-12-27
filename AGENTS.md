@@ -98,5 +98,5 @@ of a release.
   the 5D.
 - Whether a roll that is developed at 14 of 36 goes on (now) or ends.
 - Whether full rolls develop by themselves from the start (now), once it is known if his camera stays awake.
-- When the Film Lab goes online, and when the first release goes out.
+- When the first release goes out.
 - The rest is in `ROADMAP.md`.
