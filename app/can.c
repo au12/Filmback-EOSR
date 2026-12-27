@@ -112,6 +112,48 @@ static const label labels[FB_LABELS] = {
     /* no film at all: a tin loaded by hand, with a strip of tape */
     [25] = { L_LIGHT, { {-96, 104, 30, 226, L_C2, SOLID} },
         { {-6, 208, 84, L_BLACK, 0, "%W"}, {74, 208, 30, L_BLACK, ITALIC, "no film"} } },
+    /* Kodak Infrared: yellow and black, and the warning everybody remembers */
+    [26] = { L_C1, { {-EDGE, -128, 0, 256, L_BLACK, SOLID}, {66, 112, 0, 256, L_C2, SOLID} },
+        { {-164, 240, 32, L_C1, ITALIC, "HIE 135-36"}, {-88, 240, 52, L_BLACK, HEAVY, "Kodak"}, {-88, 122, 28, L_BLACK, 0, "High Speed"}, {-6, 240, 82, L_C2, HEAVY, "Infrared"}, {89, 240, 24, L_WHITE, 0, "OPEN IN TOTAL DARKNESS"}, {140, 240, 24, L_BLACK, 0, "%K"} } },
+    /* Phoenix: white letters on fire */
+    [27] = { L_C1, { {-EDGE, -96, 0, 256, L_C2, STRIPES}, {80, EDGE, 0, 256, L_C2, STRIPES}, {-96, 80, 0, 24, L_C2, SOLID} },
+        { {-72, 240, 36, L_WHITE, HEAVY, "HARMAN"}, {8, 240, 90, L_WHITE, 0, "PHOENIX"}, {86, 240, 28, L_WHITE, HEAVY, "ISO %i COLOR FILM"} } },
+    /* Infrared Ektachrome, which was Aerochrome in a cartridge: blue, with a yellow box */
+    [28] = { L_C1, { {-150, -84, 118, 244, L_C2, SOLID}, {166, EDGE, 0, 256, L_C2, SOLID} },
+        { {-117, 234, 46, L_C1, HEAVY, "Kodak"}, {-117, 100, 30, L_WHITE, 0, "EIR 135-36"}, {-32, 240, 66, L_C2, HEAVY, "%W"}, {42, 240, 52, L_C2, 0, "Infrared Film"}, {112, 240, 22, L_WHITE, 0, "%K"} } },
+    /* Ultra 50: white, a red side, an orange line */
+    [29] = { L_WHITE, { {-EDGE, -110, 0, 256, L_C1, SOLID}, {-110, -96, 0, 256, L_C2, SOLID}, {150, EDGE, 0, 256, L_C1, SOLID} },
+        { {-154, 240, 44, L_WHITE, HEAVY, "AGFA"}, {-60, 240, 34, L_BLACK, 0, "AGFACOLOR"}, {16, 240, 88, L_C1, HEAVY, "ULTRA"}, {16, 78, 88, L_BLACK, HEAVY, "%i"}, {86, 240, 24, L_BLACK, 0, "PROFESSIONAL"}, {122, 240, 20, L_BLACK, 0, "%K"} } },
+    /* Ortho Plus: white, the name in dark red, PLUS in a black box */
+    [30] = { L_WHITE, { {24, 84, 104, 244, L_BLACK, SOLID}, {-EDGE, -178, 0, 256, L_BLACK, SOLID} },
+        { {-106, 240, 70, L_BLACK, HEAVY, "ILFORD"}, {-22, 240, 72, L_C1, HEAVY, "ORTHO"}, {54, 224, 46, L_WHITE, HEAVY, "PLUS"}, {110, 240, 40, L_BLACK, HEAVY, "%i"}, {160, 240, 22, L_BLACK, 0, "%K"} } },
+    /* Verita: movie film like Vision3, in red */
+    [31] = { L_DARK, { {-EDGE, -118, 0, 256, L_C1, SOLID}, {-512, 512, 0, 42, L_C1, SOLID} },
+        { {-164, 240, 34, L_WHITE, ITALIC, "5206 135-36"}, {-78, 240, 40, L_WHITE, 0, "KODAK"}, {-14, 240, 70, L_C1, HEAVY, "VERITA"}, {62, 240, 60, L_WHITE, HEAVY, "%iD"}, {122, 240, 20, L_LIGHT, 0, "COLOR NEGATIVE FILM  ECN-2"}, {14, 38, 26, L_WHITE, 0, "ECN-2"} } },
+    /* ColorPlus: orange and black, thin black lines */
+    [32] = { L_C1, { {-EDGE, -138, 0, 256, L_BLACK, SOLID}, {134, 140, 0, 256, L_BLACK, SOLID}, {150, 156, 0, 256, L_BLACK, SOLID}, {166, 172, 0, 256, L_BLACK, SOLID} },
+        { {-168, 240, 40, L_WHITE, HEAVY, "%i  36 EXP"}, {-100, 240, 34, L_BLACK, HEAVY, "35mm Film"}, {-56, 240, 34, L_BLACK, HEAVY, "for Color Prints"}, {8, 240, 58, L_C2, HEAVY, "ColorPlus"}, {92, 240, 74, L_BLACK, HEAVY, "%i"}, {92, 116, 40, L_BLACK, 0, "Kodak"} } },
+    /* CineStill 400D: the 800T's sister for daylight */
+    [33] = { L_BLACK, { {-222, -172, 0, 256, L_C1, DASHES}, {104, EDGE, 0, 256, L_C2, SOLID} },
+        { {-28, 240, 78, L_C1, ITALIC | HEAVY, "%iDynamic"}, {-132, 240, 22, L_WHITE, 0, "PUSH EI-1 EI-2 EI-3"}, {40, 240, 18, L_WHITE, 0, "Xpro C-41"}, {70, 240, 18, L_WHITE, 0, "color film for any light"}, {144, 240, 50, L_WHITE, 0, "CineStill"} } },
+    /* Vista: red, white around the corner, an orange line */
+    [34] = { L_C1, { {-EDGE, -112, 0, 256, L_WHITE, SOLID}, {-112, -98, 0, 256, L_C2, SOLID}, {74, 88, 0, 256, L_C2, SOLID} },
+        { {-158, 240, 42, L_C1, HEAVY, "AGFA"}, {-158, 120, 26, L_BLACK, 0, "36  DX"}, {-14, 240, 88, L_WHITE, ITALIC | HEAVY, "VISTA"}, {-14, 84, 60, L_C2, HEAVY, "%i"}, {52, 240, 20, L_WHITE, 0, "FOR COLOR PRINTS  C-41"}, {134, 240, 44, L_WHITE, 0, "AgfaColor"} } },
+    /* Pan F Plus: white, an orange side, a checkered box */
+    [35] = { L_WHITE, { {-EDGE, -160, 0, 256, L_C1, SOLID}, {24, 84, 62, 244, L_BLACK, CHECKERS}, {24, 84, 88, 218, L_BLACK, SOLID} },
+        { {-106, 240, 70, L_BLACK, HEAVY, "ILFORD"}, {-22, 240, 72, L_C1, HEAVY, "PAN F"}, {54, 212, 46, L_WHITE, HEAVY, "PLUS"}, {110, 240, 40, L_BLACK, HEAVY, "%i"}, {160, 240, 22, L_BLACK, 0, "%K"} } },
+    /* Superia 1600: white, green, and a violet line for the night */
+    [36] = { L_C1, { {-EDGE, -112, 0, 256, L_WHITE, SOLID}, {50, 64, 0, 256, L_C2, SOLID}, {-190, -138, 14, 50, L_C2, SOLID} },
+        { {-164, 240, 40, L_BLACK, ITALIC, "36 CU135"}, {-164, 45, 26, L_WHITE, ITALIC, "DX"}, {-62, 240, 52, L_WHITE, HEAVY, "SUPERIA"}, {10, 240, 70, L_BLACK, ITALIC | HEAVY, "%i"}, {94, 240, 20, L_WHITE, 0, "FOR COLOR PRINTS"}, {134, 240, 28, L_WHITE, 0, "FUJICOLOR"} } },
+    /* Kodachrome 200: yellow, the name on a wide red band */
+    [37] = { L_C2, { {-46, 58, 0, 256, L_C1, SOLID}, {-EDGE, -176, 0, 256, L_C1, SOLID} },
+        { {-138, 240, 54, L_BLACK, HEAVY, "Kodak"}, {-74, 240, 20, L_BLACK, 0, "COLOR SLIDE FILM  PROCESS K-14M"}, {6, 240, 66, L_WHITE, HEAVY, "Kodachrome"}, {106, 240, 78, L_BLACK, HEAVY, "%i"}, {106, 122, 32, L_BLACK, 0, "KL 135-36"} } },
+    /* Neopan 1600: black and white, a green edge, the speed in red */
+    [38] = { L_BLACK, { {-EDGE, -118, 0, 256, L_C1, SOLID}, {40, 156, 0, 256, L_WHITE, SOLID}, {156, 170, 0, 256, L_C2, SOLID} },
+        { {-164, 240, 34, L_WHITE, ITALIC, "36  135"}, {-82, 240, 34, L_WHITE, 0, "FUJIFILM"}, {-18, 240, 70, L_WHITE, HEAVY, "NEOPAN"}, {84, 240, 72, L_C2, ITALIC | HEAVY, "%i"}, {138, 240, 20, L_BLACK, 0, "%K"} } },
+    /* Lomography: pink, with blue and yellow */
+    [39] = { L_C1, { {-EDGE, -118, 0, 256, L_C2, SOLID}, {-118, -96, 0, 256, L_C3, SOLID}, {116, EDGE, 0, 256, L_C3, SOLID}, {150, 210, 0, 256, L_C2, STRIPES} },
+        { {-162, 240, 32, L_WHITE, 0, "36 EXP  C-41"}, {-54, 240, 48, L_WHITE, HEAVY, "Lomography"}, {22, 240, 92, L_WHITE, HEAVY, "%i"}, {94, 240, 24, L_WHITE, 0, "%K"} } },
 };
 
 /* What a label says: %W the large words, %M the maker, %K the kind, and %i

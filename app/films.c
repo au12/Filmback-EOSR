@@ -27,7 +27,7 @@ int film_read(const char *file, fb_film *f, char *room)
 {
     char path[56]; int n, line = 0, rc;
     put(path, sizeof path, FOLDER "/%s", file);
-    n = file_read(path, room, 6144);
+    n = file_read(path, room, 4096);
     if (n < 0) return FB_E_READ;
     rc = fb_film_parse(room, (uint32_t)n, f, &line);
     if (rc) note("%s: %s, line %d", file, fb_error(rc), line);
@@ -138,7 +138,7 @@ int films_look(char *room)
         if (maker_tick()) return 0;
         if (old >= 0 && film[old].size == c->size && film[old].stamp == c->stamp && is[0] == pack_is[0] && is[1] == pack_is[1]) { *c = film[old]; i++; continue; }
         put(path, sizeof path, FOLDER "/%s", c->file);
-        n = file_read(path, text, 6144);
+        n = file_read(path, text, 4096);
         k = 0; rc = n < 0 ? FB_E_READ : fb_film_parse(text, (uint32_t)n, &f, &k);
         if (rc) {
             note("%s left out: %s, line %d", c->file, fb_error(rc), k);

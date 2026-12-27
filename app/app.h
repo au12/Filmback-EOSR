@@ -165,7 +165,7 @@ int   roll_again(const roll *r, const char *file);  /* its photos once more, on 
 void  roll_film(const roll *r, const char *file);   /* another film for it, before it is developed */
 
 /* ---- films.c */
-#define FILMS 40
+#define FILMS 56
 typedef struct {
     char     file[FILE_NAME], name[FB_NAME_MAX], maker[FB_NAME_MAX], desc[FB_DESC_MAX], words[FB_WORDS_MAX];
     uint8_t  accent[3], accent2[3], accent3[3], label, kind, glow;
@@ -185,7 +185,7 @@ uint32_t film_color(const uint8_t *accent);         /* 0xRRGGBB, bright enough f
  * cartridges in the sizes that the pages have. All of that is in one file. */
 #define PACK OUR "/FILMS.PAK"
 #define PACK_MAGIC 0x4B504246u          /* "FBPK" */
-#define PACK_BAKE  1                    /* goes up when the tables or the cartridges change */
+#define PACK_BAKE  2                    /* goes up when the tables or the cartridges change */
 typedef struct {
     uint32_t magic, bake, count, table_size;
     uint32_t tables_at, cans_at[2][CANS], can_size[2][CANS];    /* 720 dots across, 1024 dots across */
