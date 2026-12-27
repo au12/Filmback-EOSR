@@ -143,8 +143,13 @@ films and the same idea of a roll.
 - [canon_cr3](https://github.com/lclevy/canon_cr3) by Laurent Clévy and
   [LibRaw](https://www.libraw.org) by Alexey Danilchenko and others, for how a CR3 is packed.
 - [Soup Engine](https://github.com/jiijii0/soup-engine): the recipe format is its own.
-- The [RawTherapee Film Simulation Collection](https://rawpedia.rawtherapee.com/Film_Simulation)
-  by Pat David, Pavlov Dmitry and Michael Ezra: how each film turns its colors.
+- What others have read from the makers' data sheets and measured on film:
+  [spektrafilm](https://github.com/andreavolpato/spektrafilm) by Andrea Volpato,
+  [Film Lab](https://github.com/risan/filmlab) by risan,
+  [FLX Film Lab](https://github.com/taketime/flx-film-lab) by F. Jablonka,
+  [Negs](https://github.com/noahhaasis/negs), and the
+  [RawTherapee Film Simulation Collection](https://rawpedia.rawtherapee.com/Film_Simulation)
+  by Pat David, Pavlov Dmitry and Michael Ezra. The films are made from it.
 - [Barlow](https://github.com/jpt/barlow), the letters, by Jeremy Tribby, under the SIL Open Font
   License.
 - The [photos](docs/photos/README.md) in these pages: Carol M. Highsmith, NASA, SpaceX, Rachel
