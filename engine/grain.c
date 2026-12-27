@@ -67,7 +67,7 @@ int fb_grain_make(const fb_film *f, float slope, int dots, fb_tables *t, void *r
     }
     for (n = 0; n < many; n++) {
         const uint8_t *across, *down; int x, y, far, a;
-        if (fb_tick && !(n & 1023) && fb_tick()) return FB_STOPPED;
+        if (fb_tick && !(n & 255) && fb_tick()) return FB_STOPPED;
         r ^= r << 13; r ^= r >> 17; r ^= r << 5;
         x = (int)(r & (W - 1)); y = (int)(r >> 8 & (H - 1));
         k = (int)(r >> 15 & (SIZES - 1)); far = reach[k];
@@ -79,7 +79,9 @@ int fb_grain_make(const fb_film *f, float slope, int dots, fb_tables *t, void *r
         }
     }
 
+    if (fb_tick && fb_tick()) return FB_STOPPED;
     for (i = 0; i < W * H; i++) total += (float)(sum[i] * sum[i]);
+    if (fb_tick && fb_tick()) return FB_STOPPED;
     /* Two layers, in steps of two on the working scale. They are kept as
      * strips 16 dots wide, a tile's width: eight rows of one are four lines of
      * the processor's cache. What is made here lies in the way of that, so it
@@ -87,6 +89,7 @@ int fb_grain_make(const fb_film *f, float slope, int dots, fb_tables *t, void *r
     amp = (float)f->grain * faint * FB_GRAIN_AMP * 0.35355339f / FB_MAX(slope, 0.05f) / fb_sqrtf(total / (W * H) + 1.0f);
     for (i = 0; i < W * H; i++) { float q = (float)sum[i] * amp; k = (int)(q < 0 ? q - 0.5f : q + 0.5f); flat[i] = (uint8_t)(FB_CLAMP(k, -63, 63) + 64); }
     if (!room) { flat = (uint8_t *)t->tone - W * H; memmove(flat, out, W * H); }
+    if (fb_tick && fb_tick()) return FB_STOPPED;
     for (k = 0; k < W / 16; k++) for (j = 0; j < H + 8; j++) for (i = 0; i < 16; i++) {
         static const uint8_t place[4] = { 0, 2, 1, 3 };
         out[(k * (H + 8) + j) * 16 + (i & 12) + place[i & 3]] = flat[(j & (H - 1)) * W + k * 16 + i];

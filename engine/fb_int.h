@@ -127,6 +127,14 @@ void fb_tile_render_c(fb_tile *t, const uint32_t *upper, const uint32_t *lower, 
 void fb_tile_green_arm(fb_tile *t, const uint16_t *raw, int half);
 void fb_tile_render_arm(fb_tile *t, const uint32_t *upper, const uint32_t *lower, const uint32_t *tint);
 
+/* ---- smaller prints from the full raw (less.c) ---- */
+/* The part of the raw that a piece of such a print is made of: 16 x by samples across and down,
+ * and FB_LESS_MORE. It begins FB_LESS_FROM(by) samples to the right of the piece and below it. */
+#define FB_LESS_MOST 3
+#define FB_LESS_MORE 8
+#define FB_LESS_FROM(by) (2 * (by) - 2)
+void fb_tile_less(fb_tile *t, const uint16_t *raw, int half, int by);
+
 /* ---- hot pixels and specks of color (clean.c) ---- */
 
 typedef struct {
@@ -137,7 +145,7 @@ typedef struct {
     uint16_t hold[32];                  /* for fb_tile_steady()           */
 } fb_clean;
 
-void     fb_clean_for(fb_clean *c, const fb_raw *r, const int16_t *tone, int range, uint32_t dark, uint32_t gain, uint32_t gr, uint32_t gb, int small);
+void     fb_clean_for(fb_clean *c, const fb_raw *r, const int16_t *tone, int range, uint32_t dark, uint32_t gain, uint32_t gr, uint32_t gb, int less);     /* less: how many times less noise the colors have by then, x2 */
 void     fb_spots(uint16_t *at, const fb_clean *c);
 uint32_t fb_spot_look_c(const uint16_t *at, int pairs, const uint32_t over[2]);
 uint32_t fb_spot_look_arm(const uint16_t *at, int pairs, const uint32_t over[2]);

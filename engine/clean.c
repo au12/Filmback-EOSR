@@ -106,13 +106,14 @@ FB_RENDER void fb_calm(fb_tile *t, int half, const fb_clean *c, const uint32_t *
 /* What to expect of the sensor in this picture. dark: how much its covered
  * rows vary, in 1/16ths of a step of the raw. range: its steps from black to
  * white. gain: brightness; gr, gb: color balance; all in 1/4096ths. tone: the
- * film's, or NULL if there is none yet. small: the small raw, where all noise is a
- * quarter of what it is in the full one; measured on an EOS R's and an M50's. */
-void fb_clean_for(fb_clean *c, const fb_raw *r, const int16_t *tone, int range, uint32_t dark, uint32_t gain, uint32_t gr, uint32_t gb, int small)
+ * film's, or NULL if there is none yet. less: how many times less noise there is than in the
+ * full raw, x2. Four times in the small one; measured on an EOS R's and an M50's. */
+void fb_clean_for(fb_clean *c, const fb_raw *r, const int16_t *tone, int range, uint32_t dark, uint32_t gain, uint32_t gr, uint32_t gb, int less)
 {
-    const uint32_t still = small ? dark / 4 : dark; uint32_t g[3], least = FB_MAX(still * 7, 64u * 16), lin; int i;
+    /* hot pixels are taken out of a smaller print's samples before they are put together */
+    const int small = less == 8; const uint32_t still = dark * 2 / (uint32_t)less; uint32_t g[3], least = FB_MAX((small ? still : dark) * 7, 64u * 16), lin; int i;
     const float bright = (float)gain / 4096.0f, red = (float)gr / 4096.0f, base = (float)(still * still) / 256.0f, a = 295.8f * bright / (float)range;
-    const float more = (float)r->iso * (small ? 1.0f / 7200.0f : 1.0f / 450.0f);
+    const float more = (float)r->iso * (1.0f / (112.5f * (float)(less * less)));
     g[0] = gr; g[1] = 4096; g[2] = gb;
     for (i = 0; i < 3; i++) {
         /* light of that many steps, made brighter as this color is, on the scale */

@@ -17,7 +17,7 @@ static keeper keeps = { OUR "/STATE", 0x52534246 /* FBSR */, 1, 0, 0, 0, 0, 0 };
 static void sane(void)
 {
     settings *s = &st.set; int i, k;
-    if (s->size > FB_PHONE) s->size = FB_FULL;
+    if (s->size > FB_THIRD) s->size = FB_FULL;
     if (s->wb > 1) s->wb = 0;
     if (s->even > 1) s->even = 0;
     if (s->effects > NEITHER) s->effects = BOTH;

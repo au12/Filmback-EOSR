@@ -19,6 +19,7 @@
 
 #define GROUP 2                         /* pieces rendered before they are coded */
 #define ROWS  20                        /* a piece needs four more than it has */
+#define MOST_ROWS (16 * FB_LESS_MOST + FB_LESS_MORE)    /* and one of a smaller print needs this many of the raw's */
 #define SLACK 8192                      /* more than one group can take, with a mark */
 #define OUTS  2                         /* one is filled while the card takes the other */
 #define MAX_MCU (FB_MAX_W / 16 + 1)
@@ -43,11 +44,11 @@ typedef struct {
     fb_out    out;
     int       dc[3];
     piece     piece[GROUP] __attribute__((aligned(32)));
-    uint16_t  block[ROWS * FB_STRIDE] __attribute__((aligned(32)));
+    uint16_t  block[MOST_ROWS * FB_STRIDE] __attribute__((aligned(32)));
 
     uint16_t  chan[3][FB_CHAN_N];       /* raw sample -> working scale    */
     const uint16_t *table[4];           /* for each of a group of four, as it lies in the raw */
-    uint16_t  kept[4][FB_MAX_W + 64] __attribute__((aligned(32)));      /* the last rows of the strip above, cleaned */
+    uint16_t  kept[FB_LESS_MORE][FB_MAX_W + 112] __attribute__((aligned(32)));      /* the last rows of the strip above, cleaned; four for a full print */
     uint32_t  gline[MAX_MCU * 16], cline[MAX_MCU * 16], spare[32];
     uint32_t  no_grain[64];
     uint16_t  grain[2][3][MAX_MCU];     /* for each half and layer: where a tile's grain begins */
@@ -67,8 +68,9 @@ typedef struct {
     fb_neg   *neg;                      /* not a print but this; see fb_dots() */
     fb_light  light;
     fb_stamp  stamp; int stamped;
+    int       by, pw, ph;               /* so many samples across and down make a dot; and the print's size */
     int       cols, rows, my;
-    struct { int odd, at; } row[ROWS];  /* the block's rows: which kind, and where their lines are */
+    struct { int odd, at; } row[MOST_ROWS];             /* the block's rows: which kind, and where their lines are */
     uint8_t  *outs; uint32_t chunk;     /* the buffers for the file, and how large the pieces are that go to the card */
     fb_job    write[OUTS]; int cur; uint32_t file_off; int write_failed;
     uint32_t  head;                     /* bytes before the picture data  */
@@ -172,10 +174,11 @@ static FB_RENDER void fetch_slowly(const work *k, uint16_t *o, int x, int line, 
 }
 
 /* The next columns for the block: n of them from x on, in the raw; y is its first row. */
-static FB_RENDER void fetch_block(work *k, uint16_t *b, int x, int y, int n)
+static FB_RENDER void fetch_block(work *k, uint16_t *b, int x, int y, int n, int rows)
 {
     const fb_pack *p = k->pack; const int t = x < 0 ? 0 : x / p->tile_w, tx = k->crx.tile[t].x, inside = x >= 0 && x + n <= p->w && x + n <= tx + k->crx.tile[t].w * 2, px = x - p->left; int i;
-    for (i = k->my < 0 ? 0 : 4; i < ROWS; i++) {
+    const int had = k->my < 0 ? 0 : k->by > 1 ? FB_LESS_MORE : 4, before = k->by > 1 ? 16 * k->by - FB_LESS_FROM(k->by) : 16;
+    for (i = had; i < rows; i++) {
         uint16_t *o = b + i * FB_STRIDE; const int odd = k->row[i].odd, at = k->row[i].at;
         if (inside) {
             const int a = odd * 2 + (x & 1), c = a ^ 1;
@@ -184,7 +187,19 @@ static FB_RENDER void fetch_block(work *k, uint16_t *b, int x, int y, int n)
         if (k->stamped) fb_stamp_row(&k->stamp, o, px, y + i - p->top, n, k->t->lit);
     }
     /* the first rows were in the strip above, and any hot pixels in them are gone already */
-    if (k->my >= 0) for (i = 0; i < 4; i++) memcpy(b + i * FB_STRIDE, k->kept[i] + px + 16, (size_t)n * 2);
+    for (i = 0; i < had; i++) memcpy(b + i * FB_STRIDE, k->kept[i] + px + before, (size_t)n * 2);
+}
+
+/* All that a piece of a smaller print is made of. y: the first row, in the raw. What the piece on the
+ * left and the strip above have cleaned already comes from there. */
+static FB_RENDER void fetch_less(work *k, int mx, int y)
+{
+    const int n = 16 * k->by, all = n + FB_LESS_MORE, x = k->pack->left + FB_LESS_FROM(k->by) + mx * n; uint16_t *b = k->block; int i, u, v;
+    if (mx < 0) fetch_block(k, b, x, y, FB_LESS_MORE, all);
+    else for (i = 0; i < all; i++) memcpy(b + i * FB_STRIDE, b + i * FB_STRIDE + n, FB_LESS_MORE * 2);
+    fetch_block(k, b + FB_LESS_MORE, x + FB_LESS_MORE, y, n, all);
+    for (v = 0; v < n; v += 16) for (u = 0; u < n; u += 16) fb_spots(b + (v + 4) * FB_STRIDE + u + 4, &k->clean_up);
+    for (i = 0; i < FB_LESS_MORE; i++) memcpy(k->kept[i] + (mx + 1) * n, b + (n + i) * FB_STRIDE, (size_t)all * 2);
 }
 
 /* ------------------------------------------------- a row of the picture */
@@ -215,9 +230,10 @@ static FB_RENDER void render_pieces(work *k, uint16_t *at, int m0, int m1)
     for (mx = m0; mx < m1; mx++, pc++, at += 16) {
         tl->gline = mx < 0 ? k->spare : k->gline + mx * 16;
         tl->cline = mx < 0 ? k->spare + 16 : k->cline + mx * 16;
-        fb_spots(at + 2 * FB_STRIDE + 4, &k->clean_up);     /* a little ahead: green looks at its neighbors */
+        if (k->by == 1) fb_spots(at + 2 * FB_STRIDE + 4, &k->clean_up);         /* a little ahead: green looks at its neighbors */
         for (up = 0; up < 2; up++) {
-            fb_tile_green(tl, at + up * 8 * FB_STRIDE, up);
+            if (k->by == 1) fb_tile_green(tl, at + up * 8 * FB_STRIDE, up);
+            else fb_tile_less(tl, at + up * 8 * k->by * FB_STRIDE, up, k->by);
             if (k->shines[up] | k->shines[up + 1]) fb_glow_tile(tl, up, t, k->shine[up] + 2 * mx + 2, k->shine[up + 1] + 2 * mx + 2);
             fb_calm(tl, up, &k->clean_up, k->light.hue ? k->hue[up] + 2 * mx + 2 : NULL, k->hue[up + 1] + 2 * mx + 2);
             if (mx < 0 || k->my < 0) continue;
@@ -263,33 +279,43 @@ static FB_PRINT int code_pieces(work *k, const piece *pc, int m0, int m1)
 /* A strip of 16 rows. Row -1 leaves the first two rows of green to the next one. */
 static int strip(work *k)
 {
-    const fb_pack *p = k->pack; const int y = p->top + k->my * 16, cols = k->cols; uint16_t *b = k->block; int m0, m1, i, r, rc = FB_OK;
-    for (i = 0; i < ROWS; i++) {
+    const fb_pack *p = k->pack; const int by = k->by, y = p->top + k->my * 16 * by + (by > 1 ? FB_LESS_FROM(by) : 0), cols = k->cols; uint16_t *b = k->block; int m0, m1, i, r, rc = FB_OK;
+    for (i = 0; i < (by > 1 ? 16 * by + FB_LESS_MORE : ROWS); i++) {
         r = y + i;
-        if (k->my < 0 && r < 0) r = r < -3 ? r & 1 : -r;                /* nobody needs the ones farther up */
+        if (k->my < 0 && r < p->top - 16) r = p->top - 16 + (r & 1);    /* nobody needs the ones farther up */
+        if (r < 0) r = r < -3 ? r & 1 : -r;
         if (r >= p->h) r = 2 * (p->h - 1) - r;
         k->row[i].odd = r & 1; k->row[i].at = (r >> 1) % k->crx.keep * k->crx.pitch;
     }
     for (i = 0; i < 2; i++) {
         /* two dots farther on, as is what green makes */
         if (k->light.map) {
-            if (k->my < 0 && !i) k->shines[2] = fb_glow_line(k->glow, k->shine[2], k->cross, cols * 2 + 3, -14, p->out_h);
+            if (k->my < 0 && !i) k->shines[2] = fb_glow_line(k->glow, k->shine[2], k->cross, cols * 2 + 3, -14, k->ph);
             if (!i) { memcpy(k->shine[0], k->shine[2], sizeof k->shine[0]); k->shines[0] = k->shines[2]; }
-            k->shines[i + 1] = fb_glow_line(k->glow, k->shine[i + 1], k->cross, cols * 2 + 3, k->my * 16 + i * 8 + 10, p->out_h);
+            k->shines[i + 1] = fb_glow_line(k->glow, k->shine[i + 1], k->cross, cols * 2 + 3, k->my * 16 + i * 8 + 10, k->ph);
         }
         if (k->light.hue) {
             const uint32_t *hue = (const uint32_t *)(const void *)k->light.hue;
-            if (!i) { if (k->my < 0) fb_hue_line(hue, k->hue[0], k->hue_cross, cols * 2 + 3, -16, p->out_h); else memcpy(k->hue[0], k->hue[2], sizeof k->hue[0]); }
-            fb_hue_line(hue, k->hue[i + 1], k->hue_cross, cols * 2 + 3, k->my * 16 + i * 8 + 8, p->out_h);
+            if (!i) { if (k->my < 0) fb_hue_line(hue, k->hue[0], k->hue_cross, cols * 2 + 3, -16, k->ph); else memcpy(k->hue[0], k->hue[2], sizeof k->hue[0]); }
+            fb_hue_line(hue, k->hue[i + 1], k->hue_cross, cols * 2 + 3, k->my * 16 + i * 8 + 8, k->ph);
         }
         if (k->grainy && k->my >= 0) fb_grain_row((uint32_t)(k->my * 2 + i), k->o->seed, cols, k->grain[i][0], k->grain[i][1], k->grain[i][2]);
+    }
+    if (by > 1) {
+        for (m0 = -1; m0 < cols && !rc; m0++) {
+            fetch_less(k, m0, y);
+            render_pieces(k, b, m0, m0 + 1);
+            if (k->my >= 0 && m0 >= 0) rc = code_pieces(k, k->piece, m0, m0 + 1);
+            if ((m0 & 3) == 1 && k->io->tick(k->io->ctx, FB_MAX(k->my, 0), k->rows)) return FB_STOPPED;
+        }
+        return rc;
     }
     for (m0 = -1; m0 < cols && !rc; m0 = m1) {
         m1 = FB_MIN(m0 + GROUP, cols);
         /* the block holds three pieces' width; the last of the ones before is the first of these */
-        if (m0 < 0) fetch_block(k, b, p->left - 16, y, 16);
+        if (m0 < 0) fetch_block(k, b, p->left - 16, y, 16, ROWS);
         else for (i = 0; i < ROWS; i++) fb_copy(b + i * FB_STRIDE, b + i * FB_STRIDE + GROUP * 16, 32);
-        fetch_block(k, b + 16, p->left + m0 * 16 + 16, y, GROUP * 16);
+        fetch_block(k, b + 16, p->left + m0 * 16 + 16, y, GROUP * 16, ROWS);
         render_pieces(k, b, m0, m1);
         for (i = 0; i < 4; i++) memcpy(k->kept[i] + m0 * 16 + 16, b + (16 + i) * FB_STRIDE, GROUP * 32 + (m1 == cols ? 32u : 0u));
         if (k->my >= 0 && !k->neg) rc = code_pieces(k, k->piece + (m0 < 0), FB_MAX(m0, 0), m1);
@@ -319,7 +345,7 @@ static uint32_t dark_noise(const fb_crx *c, const fb_pack *p, int lines, int iso
 /* The top of the file: 512 bytes or a multiple. The rows' places are only known in the end. */
 static void header(work *k, uint8_t *p, const uint8_t *thumb, uint32_t n)
 {
-    const fb_pack *a = k->pack; const int w = a->out_w, h = a->out_h; uint8_t *q = p + FB_EXIF; int i;
+    const int w = k->pw, h = k->ph; uint8_t *q = p + FB_EXIF; int i;
     fb_exif(p, &k->r->raw, k->o, w, h, thumb, n);
     /* where each row begins, so that a piece of the print can be shown in an instant */
     i = 24 + 4 * k->rows;
@@ -350,7 +376,7 @@ static int to_scale(work *k, const int16_t *tone, uint32_t gain, uint32_t gr, ui
     fb_channel_table(k->chan[1], r->black, r->white, gain, gain);
     fb_channel_table(k->chan[2], r->black, r->white, blue, lim);
     k->table[p->cfa] = k->chan[0]; k->table[p->cfa ^ 1] = k->table[p->cfa ^ 2] = k->chan[1]; k->table[p->cfa ^ 3] = k->chan[2];
-    fb_clean_for(&k->clean_up, raw, tone, r->white - r->black, r->noise, gain, gr, gb, small);
+    fb_clean_for(&k->clean_up, raw, tone, r->white - r->black, r->noise, gain, gr, gb, small ? 8 : k->by == 3 ? 5 : k->by * 2);
     for (i = 0; i < 9 && raw->iso > 100 << i; i++) { }
     k->tile.dir_thr = thr[small ? FB_MAX(i - 3, 0) : i] << 16;
     k->tile.clip_two = (uint32_t)(fb_e_of(gain << 4) - 32) << 17;
@@ -360,11 +386,15 @@ static int to_scale(work *k, const int16_t *tone, uint32_t gain, uint32_t gr, ui
 /* All the strips, one after the other. line: how many lines are there already. */
 static int strips(work *k, int line)
 {
-    const fb_pack *p = k->pack; fb_crx *c = &k->crx; int rc;
+    const fb_pack *p = k->pack; fb_crx *c = &k->crx; const int down = k->by > 1 ? FB_LESS_FROM(k->by) + 16 * k->by + FB_LESS_MORE : ROWS; int rc;
     for (k->my = -1; k->my < k->rows; k->my++) {
-        const int upto = FB_MIN(p->top + k->my * 16 + ROWS, p->h) / 2;
-        if (upto > line && fb_crx_next(c, upto - line, FB_MAX(k->my, 0), k->rows)) return FB_STOPPED;
-        for (; line < upto; line++) k->r->check = k->r->check * 31 + fb_crx_line(c, 0, 0, line)[c->tile[0].w / 2] + fb_crx_line(c, c->tiles - 1, 3, line)[c->tile[c->tiles - 1].w - 1];
+        const int upto = FB_MIN(p->top + k->my * 16 * k->by + down, p->h) / 2;
+        while (line < upto) {
+            /* never so many that somebody else has to wait for long */
+            int to = k->by > 1 ? FB_MIN(line + 8, upto) : upto;
+            if (fb_crx_next(c, to - line, FB_MAX(k->my, 0), k->rows)) return FB_STOPPED;
+            for (; line < to; line++) k->r->check = k->r->check * 31 + fb_crx_line(c, 0, 0, line)[c->tile[0].w / 2] + fb_crx_line(c, c->tiles - 1, 3, line)[c->tile[c->tiles - 1].w - 1];
+        }
         if (c->failed) return FB_E_READ;
         rc = strip(k);
         if (rc) return rc;
@@ -393,8 +423,10 @@ int fb_develop(const fb_work *w, const fb_io *io, const fb_tables *t,
     rc = fb_raw_open(&rest, io, raw);
     if (rc) return rc;
     p = k->pack = o->size == FB_PHONE ? &raw->small : &raw->full;
-    k->cols = (p->out_w + 15) / 16; k->rows = (p->out_h + 15) / 16;
-    if (!p->w || p->out_w > FB_MAX_W || k->rows > MAX_ROWS || p->out_w < 256 || p->out_h < 256) return FB_E_LAYOUT;
+    k->by = o->size == FB_HALF ? 2 : o->size == FB_THIRD ? 3 : 1;
+    k->pw = p->out_w / k->by; k->ph = p->out_h / k->by;
+    k->cols = (k->pw + 15) / 16; k->rows = (k->ph + 15) / 16;
+    if (!p->w || p->out_w > FB_MAX_W || k->rows > MAX_ROWS || k->pw < 256 || k->ph < 256) return FB_E_LAYOUT;
     fb_levels(raw, &r->black, &r->white);
     r->stage = 1;
 
@@ -415,9 +447,9 @@ int fb_develop(const fb_work *w, const fb_io *io, const fb_tables *t,
     }
     r->ev = (int16_t)(ev - o->ev);
     gain = fb_all_light(ev, raw->base);
-    if (k->light.hue) { fb_hue_make(k->light.hue, gain); fb_hue_cross(k->hue_cross, k->cols * 2 + 3, -16, 8, p->out_w); }
+    if (k->light.hue) { fb_hue_make(k->light.hue, gain); fb_hue_cross(k->hue_cross, k->cols * 2 + 3, -16, 8, k->pw); }
     if (k->light.map && !fb_glow_make(t, k->glow, gain, rest.mem)) k->light.map = NULL;
-    if (k->light.map) fb_glow_cross(k->cross, k->cols * 2 + 3, -14, 8, p->out_w);
+    if (k->light.map) fb_glow_cross(k->cross, k->cols * 2 + 3, -14, 8, k->pw);
     k->stamped = o->stamp && fb_stamp_make(&k->stamp, o->stamp, raw->date, p->out_w, p->out_h, rest.mem);
     r->stage = 2;
 
@@ -425,7 +457,7 @@ int fb_develop(const fb_work *w, const fb_io *io, const fb_tables *t,
     k->chunk = FB_CLAMP(rest.len / 8, 65536u, 1024u * 1024) & ~511u;
     k->outs = rest.mem;
     i = (int)(((k->chunk + SLACK) * OUTS + 63) & ~63u);
-    rc = fb_crx_open(&k->crx, io, p, ROWS / 2, rest.mem + i, rest.len - (uint32_t)i);
+    rc = fb_crx_open(&k->crx, io, p, k->by > 1 ? MOST_ROWS / 2 : ROWS / 2, rest.mem + i, rest.len - (uint32_t)i);
     if (rc) return rc;
     r->stage = 3;
 
@@ -435,7 +467,7 @@ int fb_develop(const fb_work *w, const fb_io *io, const fb_tables *t,
     if (rc) return rc;
 
     /* ---- the print's header */
-    fb_quant_init(&k->ql, fb_q_luma, o->quality ? o->quality : 92, t->sharp, p->out_w * 256 / 4368);
+    fb_quant_init(&k->ql, fb_q_luma, o->quality ? o->quality : 92, t->sharp, k->pw * 256 / 4368);
     fb_quant_init(&k->qc, fb_q_chroma, o->quality ? o->quality : 92, 0, 256);
     fb_codes_init(&k->code[0], &k->code[1], 0); fb_codes_init(&k->code[2], &k->code[3], 1);
     k->every = k->cols > 128 && !(k->cols % 4) ? k->cols / 4 : k->cols;
@@ -485,6 +517,7 @@ int fb_dots(const fb_work *w, const fb_io *io, const fb_raw *raw, fb_neg *neg)
     memset(k, 0, sizeof *k); memset(&r, 0, sizeof r);
     r.raw = *raw; k->io = io; k->r = &r; k->neg = neg; k->pack = &r.raw.small;
     if (!k->pack->w || neg->left + neg->w > k->pack->out_w || neg->top + neg->h > k->pack->out_h || (neg->left | neg->top) & 15 || k->pack->out_w > FB_MAX_W) return FB_E_LAYOUT;
+    k->by = 1; k->pw = k->pack->out_w; k->ph = k->pack->out_h;
     k->cols = (k->pack->out_w + 15) / 16; k->rows = (neg->top + neg->h + 15) / 16;
     fb_levels(raw, &r.black, &r.white);
     fb_balance(raw, 0, &gr, &gb);
