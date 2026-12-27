@@ -31,7 +31,7 @@ Take the card out and you have the EOS R you always had. **[Install it](#install
   *14/36*. Like the little window on the back of a film camera.
 - **Nothing runs while you shoot.** Filmback works out afterwards which photo is on which roll.
 - **Full-size prints from the raw,** RAW or C-RAW, at half size, or small ones for the phone in a few seconds each.
-- **Twenty films by their real names,** and one plain one: from Portra 400 and Gold 200 to
+- **34 films by their real names,** and one plain one: from Portra 400 and Gold 200 to
   CineStill 800T, Kodachrome 64 and Tri-X 400, each matched to
   [what is known of it](docs/films.md#how-close-are-they).
 - **Grain and halation as on film:** random specks, never the same twice, and red rings round lamps
