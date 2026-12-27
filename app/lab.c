@@ -39,10 +39,13 @@ int lab_waiting(int *rolls)
     return n;
 }
 
+/* Where it is kept how long a print of this size takes. */
+uint16_t *lab_took(int size) { return size < 2 ? &st.set.ms[size] : &st.set.ms_half; }
+
 /* Seconds for so many frames: as it was the last time, or as it has been worked out. */
 int lab_guess(int frames)
 {
-    const int phone = st.set.size == FB_PHONE, tenths = st.set.ms[phone] ? st.set.ms[phone] : phone ? 48 : 280;
+    static const uint16_t about[3] = { 280, 48, 200 }; const uint16_t took = *lab_took(st.set.size); const int tenths = took ? took : about[st.set.size];
     return (frames * tenths + 9) / 10;
 }
 
@@ -193,7 +196,7 @@ static void book(int number, int prints, int failed, uint32_t done, int is, uint
 
 static int one_roll(roll *r)
 {
-    fb_tables *t; int i, rc, n, first; const int film_is = film_find(r->file), dots = st.set.size == FB_PHONE ? FB_PHONE_W : FB_FULL_W; const uint32_t began = now();
+    fb_tables *t; int i, rc, n, first; const int film_is = film_find(r->file), dots = fb_print_w(st.set.size); const uint32_t began = now();
     n = roll_photos(r, &first);
     lab.roll = r->number; lab.frames = n; lab.film = film_is;
     memcpy(lab.accent, r->accent, 3); lab.kind = r->kind; copy(lab.name, r->name, sizeof lab.name);
@@ -225,7 +228,7 @@ static int one_roll(roll *r)
             st.set.fault = (uint8_t)rc; st.set.fault_key = key; lab.failed++; lab.bad = key; lab.bad_frame = lab.frame;
         }
         if (!rc || rc == FB_E_DAMAGED) {
-            uint16_t *ms = &st.set.ms[st.set.size == FB_PHONE];
+            uint16_t *ms = lab_took(st.set.size);
             lab.prints++; *ms = (uint16_t)(*ms ? (*ms * 3 + took / 100) / 4 : took / 100);
         }
         if (lab_one) mark_set(key, mark_ev(key), 0, 1);

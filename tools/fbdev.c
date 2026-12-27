@@ -2,7 +2,7 @@
  * fbdev.c - Filmback's film engine on a computer: the same code that runs
  * in the camera, on files.
  *
- *     fbdev FILM.FLM IN.CR3 OUT.JPG [--phone] [--ev 0.3] [--auto] [--quality 92]
+ *     fbdev FILM.FLM IN.CR3 OUT.JPG [--phone|--half] [--ev 0.3] [--auto] [--quality 92]
  *           [--wb camera|film] [--no-grain] [--no-glow] [--seed N]
  *           [--stamp 1|2|3] [--note TEXT] [--by TEXT] [--no-thumb] [--memory MB]
  *     fbdev FILM.FLM IN.CR3 OUT.PPM --show W H [--part X Y W H]
@@ -120,6 +120,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--seed")) o.seed = (uint32_t)atoi(n), i++;
         else if (!strcmp(argv[i], "--wb")) o.wb = n[0] == 'f', i++;
         else if (!strcmp(argv[i], "--phone")) o.size = FB_PHONE;
+        else if (!strcmp(argv[i], "--half")) o.size = FB_HALF;
         else if (!strcmp(argv[i], "--auto")) o.auto_ev = 1;
         else if (!strcmp(argv[i], "--no-grain")) o.no_grain = 1;
         else if (!strcmp(argv[i], "--no-glow")) o.no_glow = 1;
@@ -138,7 +139,7 @@ int main(int argc, char **argv)
     rc = fb_raw_open(&w, &io, &q);
     matrix = rc ? NULL : fb_matrix_for(q.model);
     if (!rc && !matrix) { fprintf(stderr, "fbdev: %s is not known, so it gets the EOS R's colors\n", q.model); matrix = fb_matrix_r; }
-    if (!rc) rc = fb_film_bake(&film, matrix, o.size == FB_PHONE ? FB_PHONE_W : FB_FULL_W, &tab);
+    if (!rc) rc = fb_film_bake(&film, matrix, fb_print_w(o.size), &tab);
     if (rc) { fprintf(stderr, "fbdev: %s: %s\n", argv[2], fb_error(rc)); remove(argv[3]); return 1; }
     f.calls = 0; t0 = now();
     if (show_w) {

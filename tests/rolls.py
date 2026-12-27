@@ -142,7 +142,8 @@ def test_set_as_the_last_print_ends(t):
 
 def test_settings_are_in_the_prints(t):
     for what, more in (({1: 1}, ("--phone",)), ({1: 1, 2: 1, 4: 1, 5: 1}, ("--phone", "--wb", "film", "--no-glow", "--stamp", "1")),
-                       ({1: 1, 3: 1, 4: 2, 5: 2}, ("--phone", "--auto", "--no-grain", "--stamp", "2")), ({3: 1, 4: 3, 5: 3}, ("--auto", "--no-grain", "--no-glow", "--stamp", "3"))):
+                       ({1: 1, 3: 1, 4: 2, 5: 2}, ("--phone", "--auto", "--no-grain", "--stamp", "2")), ({3: 1, 4: 3, 5: 3}, ("--auto", "--no-grain", "--no-glow", "--stamp", "3")),
+                       ({1: 2, 3: 1, 5: 1}, ("--half", "--auto", "--stamp", "1"))):
         r = loaded(t, shots=2)
         r.open()
         settings(r, what)

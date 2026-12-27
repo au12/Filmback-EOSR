@@ -19,6 +19,8 @@ void fb_levels(const fb_raw *r, uint16_t *black, uint16_t *white)
     *white = r->white > *black + 4000 ? r->white : 15000;
 }
 
+int fb_print_w(int size) { return size == FB_PHONE ? FB_PHONE_W : size == FB_HALF ? FB_HALF_W : FB_FULL_W; }
+
 static uint32_t ratio12(uint32_t a, uint32_t b) { return b ? (a * 4096u + b / 2) / b : 4096; }
 
 void fb_balance(const fb_raw *r, int film, uint32_t *gr, uint32_t *gb)

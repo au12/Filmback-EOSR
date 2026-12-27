@@ -43,7 +43,7 @@ nobody has to have the same argument again. Adam can change any of it.
 | **A new engine for the sensor and the processor, with the 5D's film math** | The raw is another format with other noise, and the processor another one. The films had to stay the same, so the recipes, the tables, the curves, the grain and the glow are the same idea in the same numbers |
 | Our own decoder for CR3, RAW and C-RAW | Canon's is quicker, but it took M-Film's author many versions to get it right, and it isn't known how to have it take C-RAW. Ours runs on a computer as well, so tests and the Film Lab have it |
 | 16 MB lent by Canon, only while it is open | A photo needs that memory more than we do |
-| Two print sizes: full, and 1620 x 1080 for the phone | Half size takes nearly as long as full size, because all of the raw has to be unpacked anyway |
+| Three print sizes: full, half, and 1620 x 1080 for the phone | Half takes 20 seconds to the full print's 28, with fewer specks of color. No more than that, because all of the raw has to be unpacked anyway; from C-RAW it is 48 to 55 |
 | Everything saved in two files, written in turn | A battery can go at any moment |
 | Films made ready on a computer, in one file | Half a second each in the camera otherwise |
 
@@ -55,4 +55,7 @@ nobody has to have the same argument again. Adam can change any of it.
 - **Changing ISO, white balance or picture style with the film,** as M-Film does. They stay in the camera
   when Filmback is gone.
 - **Canon's decoder.** Perhaps later, for a quicker C-RAW. It isn't needed.
-- **A half-size print.** See above.
+- **Prints of a third of the size.** 18 seconds, only two less than half size.
+- **For half size, the nearest red, green and blue for each dot.** Quick, but fine stripes turned pink
+  and green. **And all colors made as on a full print, then put together:** clean, but 24 seconds. `engine/less.c`
+  has the third way, which is as clean and quicker.

@@ -87,7 +87,7 @@ typedef struct {
 enum { FULL_DEVELOPS, FULL_SAYS, FULL_NOTHING };
 enum { BOTH, ONLY_GRAIN, ONLY_GLOW, NEITHER };
 typedef struct {
-    uint8_t size;                       /* of a print: FB_FULL, FB_PHONE  */
+    uint8_t size;                       /* of a print: FB_FULL ...        */
     uint8_t wb;                         /* 0 the camera's, 1 the film's   */
     uint8_t even;                       /* 1: even out the brightness     */
     uint8_t effects;                    /* grain and glow: BOTH ...       */
@@ -109,8 +109,11 @@ typedef struct {
     uint32_t job_one;                   /* at_work: only this photo, if not 0 */
     uint16_t job_roll;                  /* ... of this roll; 0: all that wait */
     char     prefix[5];                 /* what the names of your photos begin with */
-    uint8_t  spare[21];
+    uint8_t  spare1;
+    uint16_t ms_half;                   /* what a print took at half size */
+    uint8_t  spare[18];
 } settings;
+_Static_assert(sizeof(settings) == 60 && offsetof(settings, ms_half) == 40, "old state files have to fit");
 
 typedef struct {
     settings set;
@@ -295,6 +298,7 @@ int   lab_waiting(int *rolls);          /* frames there are to develop    */
 int   lab_left(const roll *r);          /* of this roll                   */
 int   lab_minutes(void);                /* until it is done, about        */
 int   lab_guess(int frames);            /* seconds that so many will take */
+uint16_t *lab_took(int size);           /* how long a print of this size took, 1/10 s */
 int   lab_is_done(const roll *r, uint32_t key);     /* there is a print of it */
 void  prints_delete(int number);
 

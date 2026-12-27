@@ -58,6 +58,9 @@ def assembly(path, out, *more, film=GOLD):
     return same, ""
 
 
+SIZES = (), ("--phone",), ("--half",)
+
+
 def damaged(seed, out):
     """Cut off, or with numbers in it that don't belong there. It may say no; it may not go astray."""
     dice = random.Random(seed)
@@ -71,7 +74,7 @@ def damaged(seed, out):
             b[at] = dice.randrange(256)
     path = out + ".CR3"
     open(path, "wb").write(b)
-    r = subprocess.run([os.path.join(BUILD, "fbdev-san"), GOLD, path, out + ".jpg", "--phone"], capture_output=True, text=True, timeout=300, env=dict(os.environ, ASAN_OPTIONS="detect_leaks=0"))
+    r = subprocess.run([os.path.join(BUILD, "fbdev-san"), GOLD, path, out + ".jpg", *SIZES[1 + seed // 3 % 2]], capture_output=True, text=True, timeout=300, env=dict(os.environ, ASAN_OPTIONS="detect_leaks=0"))
     for f in (path, out + ".jpg"):
         if os.path.exists(f):
             os.remove(f)
@@ -82,7 +85,7 @@ if __name__ == "__main__":
     mine = [raw(i) for i in range(8)] + [raw("big")]
     with tempfile.TemporaryDirectory() as d, ThreadPoolExecutor(os.cpu_count()) as pool:
         jobs = [(f"{os.path.basename(p)}: as LibRaw reads it", pool.submit(libraw, p, f"{d}/r{i}")) for i, p in enumerate(mine + sys.argv[1:])] if rawpy else []
-        jobs += [(f"{os.path.basename(p)} {' '.join(more)}: the same print from both", pool.submit(assembly, p, f"{d}/a{i}", *more)) for i, (p, more) in enumerate([(raw(i), ("--phone",) if i % 2 else ()) for i in range(8)])]
+        jobs += [(f"{os.path.basename(p)} {' '.join(more)}: the same print from both", pool.submit(assembly, p, f"{d}/a{i}", *more)) for i, (p, more) in enumerate([(raw(i), SIZES[(i + k) % 3]) for i in range(8) for k in (0, 1)])]
         with open(f"{d}/layers.flm", "w") as f:             # a film whose layers see each other's light
             f.write(LAYERS)
         jobs += [("LAYERS: the same print from both", pool.submit(assembly, raw(2), f"{d}/l", film=f"{d}/layers.flm"))]

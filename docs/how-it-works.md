@@ -70,6 +70,7 @@ reading the raw and writing the print is in them.
 | Photo on another film | a few hundredths of a second |
 | A full-size print, 6720 x 4480, from RAW | about 28 seconds |
 | The same from C-RAW | about 55 |
+| Half size, 3360 x 2240, from RAW; from C-RAW | about 20; 48 |
 | A print for the phone, 1620 x 1080 | about 5 |
 | A roll of 36 at full size | about 17 minutes |
 

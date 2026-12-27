@@ -204,12 +204,13 @@ int fb_raw_open(const fb_work *w, const fb_io *io, fb_raw *r);
 
 /* -------------------------------------------------------------- develop */
 
-enum { FB_FULL, FB_PHONE };             /* print every dot, or a small one from the small raw */
-enum { FB_FULL_W = 6720, FB_PHONE_W = 1620 };       /* a whole frame's width then. A film's grain is made for it, and a cropped photo has the same grain, as on film */
+enum { FB_FULL, FB_PHONE, FB_HALF };    /* print every dot; a small one from the small raw; or each dot from 2 x 2 of the full one */
+enum { FB_FULL_W = 6720, FB_PHONE_W = 1620, FB_HALF_W = 3360 };       /* a whole frame's width then. A film's grain is made for it, and a cropped photo has the same grain, as on film */
+int fb_print_w(int size);               /* the one that belongs to FB_FULL ... */
 
 typedef struct {
     int16_t  ev;                        /* 1/100 stop on top of the film's own */
-    uint8_t  size;                      /* FB_FULL, FB_PHONE              */
+    uint8_t  size;                      /* FB_FULL ...                    */
     uint8_t  quality;                   /* 50..98                         */
     uint8_t  wb;                        /* 0 as the camera measured, 1 as the film is made for */
     uint8_t  auto_ev;                   /* 1: set each print's brightness */

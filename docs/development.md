@@ -29,6 +29,7 @@ itself as a program that takes pictures of its pages. `build/vr/vr` is the virtu
 | `engine/` | Raw in, film print out. Knows nothing about cameras' insides |
 | `engine/cr3.c`, `crx.c` | What is in a CR3, and how its numbers are unpacked, RAW and C-RAW |
 | `engine/light.c`, `show.c` | What the small raw says about a photo, and a photo on the display |
+| `engine/less.c` | Half-size prints |
 | `engine/clean.c`, `steady.c`, `glow.c`, `grain.c`, `stamp.c` | Hot pixels; specks of color; halation; grain; the date |
 | `engine/arm/` | The loops that matter, in assembly |
 | `app/` | Filmback: rolls, the darkroom, the card, the pages. It asks for everything through `app/sys.h` |
