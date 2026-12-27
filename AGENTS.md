@@ -66,7 +66,7 @@ anything about the R's insides.
 - A film's file name has eight letters at most before the dot.
 - A setting takes its byte from `spare`, so that old state files still fit.
 - Grain is random, comes last, and every photo has its own. Hot pixels and color noise go before the
-  film. Glow is light, added before the film. The date is light on the film.
+  film. Glow is light, added before the film; only the red in a light glows. Adam chose that: it goes into every release. The date is light on the film.
 - The Film Lab (`web/`) runs the camera's own engine and its own app. No packages, no build tools but
   clang, no uploads. It opens with *Develop photos*; the cat is the first sample.
 - The recipes are CC BY-SA 4.0 (`films/LICENSE.md`), the rest is GPL.

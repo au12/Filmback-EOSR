@@ -145,6 +145,9 @@ films and the same idea of a roll.
 - [Soup Engine](https://github.com/jiijii0/soup-engine): the recipe format is its own.
 - The [RawTherapee Film Simulation Collection](https://rawpedia.rawtherapee.com/Film_Simulation)
   by Pat David, Pavlov Dmitry and Michael Ezra: how each film turns its colors.
+- [spektrafilm](https://github.com/andreavolpato/spektrafilm) by Andrea Volpato and
+  [Film Lab](https://github.com/risan/filmlab) by risan, for reading the makers' data sheets: what each
+  layer of a film sees.
 - [Barlow](https://github.com/jpt/barlow), the letters, by Jeremy Tribby, under the SIL Open Font
   License.
 - The [photos](docs/photos/README.md) in these pages: Carol M. Highsmith, NASA, SpaceX, Rachel

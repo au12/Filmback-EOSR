@@ -9,7 +9,7 @@ The first Filmback for the EOS R: load a film, shoot raw at full speed, develop 
 ### Added
 - **Rolls** of 12, 24, 36 or 72 frames, or without an end. Which photo is on which roll is worked out from the card, so nothing runs while you shoot.
 - **The film shelf** with your own last photo on the film you look at, or on all of them side by side.
-- **Twenty films and a plain one,** the 5D's, matched to the EOS R's sensor.
+- **Twenty films and a plain one,** the 5D's, matched to the EOS R's sensor. The color films have the look that people remember, with the chemistry of the real film underneath.
 - **The contact sheet:** leave frames out, make them lighter or darker, print one now, put the roll on another film.
 - **The darkroom.** Full-size prints of 6720 x 4480 from RAW and C-RAW, or 1620 x 1080 for the phone. A photo comes first at any time; developing goes on afterwards.
 - **A full roll develops by itself** when the camera has been put down, after a countdown that any button stops.
