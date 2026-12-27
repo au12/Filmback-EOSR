@@ -33,6 +33,18 @@ PAGE void *lab_room(uint32_t n)
 PAGE void lab_keep(void) { kept_up_to = used; }       /* what is there now stays */
 PAGE void lab_clear(void) { if (kept_up_to) used = kept_up_to; }
 
+/* ------------------------------------------------- what every camera's engine answers
+ *
+ * The Film Lab in au12/Filmback talks to the engines of all cameras in the same words. The
+ * list is in its docs/film-lab.md, and its lab/test.mjs tries them. Whoever changes what
+ * one of these functions means or takes, counts lab_api() up. */
+
+PAGE int lab_api(void) { return 1; }
+PAGE int lab_wide(int size) { return size == FB_FULL ? FB_FULL_W : size == FB_PHONE ? FB_PHONE_W : 0; }    /* the longer side of a print; 0: no such size */
+PAGE uint32_t lab_print_room(int size) { return size == FB_FULL ? 60000000 : 8000000; }                    /* what the largest print may need */
+/* The grain that the camera gives a photo. KEY in app/rolls.c */
+PAGE uint32_t lab_seed(int folder, int number, int adobe) { (void)adobe; return (uint32_t)folder * 10000u + (uint32_t)number; }
+
 /* ------------------------------------------------------------- the film */
 
 static fb_film the_film;

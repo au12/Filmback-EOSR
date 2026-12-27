@@ -10,7 +10,7 @@
  * it develops as quickly as it is able to.
  *
  * GPL-2.0-or-later. Part of Filmback. */
-import { load } from "./engine.js";
+const load = async (rest) => (await WebAssembly.instantiate(await (await fetch(new URL("engine.wasm", import.meta.url))).arrayBuffer(), { page: { now: () => performance.now(), rest } })).instance.exports;
 
 const W = 1024, H = 682, stops = typeof WebAssembly.Suspending === "function" && typeof WebAssembly.promising === "function";
 const nap = (ms) => new Promise((r) => setTimeout(r, ms));

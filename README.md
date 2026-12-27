@@ -48,17 +48,13 @@ Take the card out and you have the EOS R you always had. **[Install it](#install
 
 ## Film Lab
 
-<p align="center">
-<img src="docs/screenshots/lab-desktop.jpg" width="76%" alt="The Film Lab: a shelf of cartridges, a photo on Portra 400, the contact sheet of the roll below, and what the prints should be like">
-<img src="docs/screenshots/lab-phone.jpg" width="21.5%" alt="The camera on a phone's screen, with Filmback on its display">
-</p>
+A web page for a computer or a phone, one for all cameras that have a Filmback. **Develop photos:** drop
+your raws or the whole card on it and take the prints, the camera's own, dot for dot. **Make a film:**
+curves, colors, grain, glow and the cartridge. **Try the camera:** an EOS R with its display, its dial and
+its shutter button. What runs there is no picture of Filmback but the program itself. Your photos stay on
+your computer.
 
-A web page with three things in it. **Develop photos:** drop your raws or the whole card on it and
-take the prints, the camera's own, dot for dot. **Make a film:** curves, colors, grain, glow and the
-cartridge. **Try the camera:** an EOS R with its display, its dial and its shutter button. What runs
-there is no picture of Filmback but the program itself. Your photos stay on your computer.
-
-It goes online with the first release. Until then: [how to open it](docs/film-lab.md).
+It isn't online yet. Until then: [how to open it](docs/film-lab.md).
 
 ## Safe by design
 

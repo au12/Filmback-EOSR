@@ -4,7 +4,7 @@
 #     make camera     the module for the camera, build/filmback.mo
 #     make card       what goes into the folder FILMBACK on the card
 #     make vr         the virtual EOS R, and that module linked for it
-#     make site       the Film Lab, build/site
+#     make lab        what this camera brings to the Film Lab of all cameras, build/lab
 #     make zip        what gets published
 #     make test       everything that can be tested without a camera
 #     make screens    the pictures of the screens in docs/; make samples: those of the films
@@ -124,9 +124,9 @@ $(B)/vr/vr: vr/main.c vr/os.c vr/canon.c vr/card.c vr/cpu.c $(VRH) $(B)/vr/ml
 	gcc -O3 -g -std=gnu11 -Wall -Wextra -DSYM='"$(abspath $(SYM))"' -o $@ $(filter %.c,$^) -lm
 vr: $(B)/vr/vr $(B)/vr/filmback.nm
 
-# ---- the Film Lab: Filmback and its engine in a web page
-site: card host
-	sh web/build.sh $(B)/site
+# ---- what this camera brings to the Film Lab of all cameras, in au12/Filmback
+lab: card host
+	sh web/lab.sh $(B)/lab
 
 # ---- what gets published: Filmback, and the Magic Lantern it runs on, as its author's makefile packs it
 NAME    := Filmback-EOSR-$(shell cat VERSION)
@@ -149,7 +149,7 @@ zip: card camera
 
 # ---- the tests. Each part stands for itself: make -j4 test
 TESTS   := engine films crx walk web card opening rolls trouble
-.PHONY: $(addprefix test-,$(TESTS)) site zip screens samples
+.PHONY: $(addprefix test-,$(TESTS)) lab zip screens samples
 test: $(addprefix test-,$(TESTS))
 test-engine: $(B)/armtest
 	qemu-arm $(B)/armtest 20000
@@ -169,8 +169,6 @@ test-opening test-rolls test-trouble: test-%: vr host card raws
 # ---- the pictures in docs/
 screens: vr host card
 	$(PY) tools/screens.py $(ONLY)
-	$(MAKE) site
-	node web/ui.cjs $(B)/site $(B)/screens/roll/*.CR3 --shots docs/screenshots
 samples: host
 	$(PY) tools/screens.py samples
 

@@ -9,7 +9,7 @@ sudo apt install gcc make clang lld nodejs zip gcc-arm-none-eabi libnewlib-arm-n
     gcc-arm-linux-gnueabihf qemu-user python3-numpy python3-pil python3-docutils dosfstools exfatprogs mtools
 make                            # the programs for the computer
 make card                       # what goes into FILMBACK on the card
-make site                       # the Film Lab: build/site
+make lab                        # what this camera brings to the Film Lab: build/lab
 make camera ML=~/magiclantern   # the module: build/filmback.mo
 make -j4 test ML=~/magiclantern
 make zip ML=~/magiclantern      # what gets published
@@ -36,7 +36,7 @@ itself as a program that takes pictures of its pages. `build/vr/vr` is the virtu
 | `app/maker.c`, `cache.c` | What the pages ask for, one thing after another, and where it is kept |
 | `ml/` | The EOS R's side of `app/sys.h`: Magic Lantern and Canon |
 | `films/` | The recipes, a copy of those in [au12/Filmback](https://github.com/au12/Filmback) |
-| `web/` | The Film Lab. `web/cam.c` is the browser's side of `app/sys.h` |
+| `web/` | What this camera brings to the [Film Lab](film-lab.md). `web/cam.c` is the browser's side of `app/sys.h` |
 | `vr/` | The virtual EOS R |
 | `tools/` | Raws from photos, letters, packing, the pictures for these pages |
 | `tests/` | `tests/proven.txt` is what may be called |
@@ -62,8 +62,8 @@ the same way. Then a line in `tests/proven.txt` that says whose, and what it doe
 has: a setting that is off, and says so.
 
 **A key for recipes:** a field in `fb_film` in `engine/filmback.h`, a line in `engine/film.c`, and the
-arithmetic in `engine/bake.c`. If it can go into the tables, it costs nothing per frame. The Film Lab
-needs a control in `lab.js` and a line in `recipe.js`.
+arithmetic in `engine/bake.c`. If it can go into the tables, it costs nothing per frame. The Film Lab,
+in au12/Filmback, needs a control in `lab/page/lab.js` and a line in `recipe.js`.
 
 **The letters** come from Barlow: `tools/mkletters.py`.
 
@@ -122,7 +122,7 @@ virtual one first, then fix Filmback.** Write it down in [eos-r.md](eos-r.md), w
 | `make test-rolls` | From loading a film to the prints. Every print is the computer's, byte for byte |
 | `make test-trouble` | The battery out, a full card, a card that fails. `LONG=1` for every moment |
 | `make test-card` | The card script, with stand-ins for a Mac's commands, on images of cards |
-| `make test-web` | The Film Lab's prints are the camera's; and, with Playwright, a browser that uses the page and the camera on it |
+| `make test-web` | The browser's prints are the camera's, dot for dot, and its camera takes photos and develops them. The page itself is tried in au12/Filmback |
 
 All of them side by side take about fifteen minutes on four cores.
 
