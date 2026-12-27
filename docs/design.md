@@ -15,7 +15,7 @@ nobody has to have the same argument again. Adam can change any of it.
 | One filled button on a page, in the film's color. It is what SET does | Nobody has to learn which button does what. It moves with the dial |
 | Photos in color on their film, from the raw, not the camera's little JPEG | They show what the print will be. It costs less than a second a photo, once |
 | The shelf is one page: your photo, the film's name, the length, *Load* | On the 5D it is three steps. You choose a film by looking at it, not by reading about it |
-| All 21 films side by side, with INFO | The question at the shelf is "which one?", and that answers it |
+| All films side by side, with INFO | The question at the shelf is "which one?", and that answers it |
 | No sound, no fades | They cost time, and the shutter has to win at any moment |
 | Drawn for 1024 x 682, shown in 720 x 480 for now | What the display could do has never been tried from here. It is behind a switch, and when it works on a real one, every page is sharp at once |
 

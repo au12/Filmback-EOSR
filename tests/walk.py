@@ -29,12 +29,13 @@ def walk(n):
         card = os.path.join(d, "card")
         shutil.copytree(CARD, card)
         films = card + "/FILMBACK/FILMS"
-        if n % 3:                       # films of one's own: nothing is ready for them
+        own = 21 if n % 10 == 7 else n % 3 * 2          # 56 films in all is as many as the shelf holds
+        if own:                         # films of one's own: nothing is ready for them
             text = open(films + "/GOLD200.FLM").read().replace("Gold 200", "My own")
-            for i in range(n % 3 * 2):
+            for i in range(own):
                 open(f"{films}/OWN{i}.FLM", "w").write(text.replace("My own", f"My own {i}"))
             order = open(films + "/ORDER.TXT").read().split()
-            for i in range(n % 3 * 2):
+            for i in range(own):
                 order.insert(dice.randrange(len(order)), f"OWN{i}.FLM")
             open(films + "/ORDER.TXT", "w").write("\n".join(order) + "\n")
         if n % 5 == 4:
