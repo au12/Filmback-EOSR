@@ -376,7 +376,7 @@ static int to_scale(work *k, const int16_t *tone, uint32_t gain, uint32_t gr, ui
     fb_channel_table(k->chan[1], r->black, r->white, gain, gain);
     fb_channel_table(k->chan[2], r->black, r->white, blue, lim);
     k->table[p->cfa] = k->chan[0]; k->table[p->cfa ^ 1] = k->table[p->cfa ^ 2] = k->chan[1]; k->table[p->cfa ^ 3] = k->chan[2];
-    fb_clean_for(&k->clean_up, raw, tone, r->white - r->black, r->noise, gain, gr, gb, small ? 8 : k->by == 3 ? 5 : k->by * 2);
+    fb_clean_for(&k->clean_up, raw, tone, r->white - r->black, r->noise, gain, gr, gb, small ? 8 : FB_MAX(k->by, 2));
     for (i = 0; i < 9 && raw->iso > 100 << i; i++) { }
     k->tile.dir_thr = thr[small ? FB_MAX(i - 3, 0) : i] << 16;
     k->tile.clip_two = (uint32_t)(fb_e_of(gain << 4) - 32) << 17;

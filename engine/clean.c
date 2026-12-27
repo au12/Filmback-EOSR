@@ -107,7 +107,8 @@ FB_RENDER void fb_calm(fb_tile *t, int half, const fb_clean *c, const uint32_t *
  * rows vary, in 1/16ths of a step of the raw. range: its steps from black to
  * white. gain: brightness; gr, gb: color balance; all in 1/4096ths. tone: the
  * film's, or NULL if there is none yet. less: how many times less noise there is than in the
- * full raw, x2. Four times in the small one; measured on an EOS R's and an M50's. */
+ * full raw, x2. Four times in the small one; measured on an EOS R's and an M50's. For smaller prints it
+ * is told of more than there is: what gets lost of the colors is smaller than their dots, and at ISO 12800 fewer specks stay. */
 void fb_clean_for(fb_clean *c, const fb_raw *r, const int16_t *tone, int range, uint32_t dark, uint32_t gain, uint32_t gr, uint32_t gb, int less)
 {
     /* hot pixels are taken out of a smaller print's samples before they are put together */
