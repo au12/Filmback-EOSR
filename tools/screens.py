@@ -218,7 +218,7 @@ def samples(only=()):
 
 
 def for_the_lab(only):
-    """The same roll as files, named as the camera does it. web/ui.cjs takes the Film Lab's pictures with them."""
+    """The same roll as files, named as the camera does it. The Film Lab in au12/Filmback takes its pictures with them."""
     to_ = os.path.join(RAWS, "roll")
     os.makedirs(to_, exist_ok=True)
     for i, x in enumerate(ROLL):

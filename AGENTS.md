@@ -67,8 +67,8 @@ anything about the R's insides.
 - A setting takes its byte from `spare`, so that old state files still fit.
 - Grain is random, comes last, and every photo has its own. Hot pixels and color noise go before the
   film. Glow is light, added before the film; only the red in a light glows. Adam chose that: it goes into every release. The date is light on the film.
-- The Film Lab (`web/`) runs the camera's own engine and its own app. No packages, no build tools but
-  clang, no uploads. It opens with *Develop photos*; the cat is the first sample.
+- The Film Lab is one page for all cameras, in au12/Filmback. `web/` is what this camera brings to it: the
+  camera's own engine and its own app. No packages, no build tools but clang.
 - The recipes are CC BY-SA 4.0 (`films/LICENSE.md`), the rest is GPL.
 - Text on the pages, in the docs and in comments is short and plain, and says what it means for the
   person holding the camera.
@@ -78,8 +78,7 @@ anything about the R's insides.
 ## Before a push
 
 `make -j4 test ML=...`, about fifteen minutes; CI doesn't run on a push. After a change to a page or a
-film, `make screens`, and look at the pictures. After a change to the Film Lab, look at it on a desk and on
-a phone.
+film, `make screens`, and look at the pictures. After a change to `web/`, also `make test-lab` in au12/Filmback.
 
 When a real EOS R does something that the virtual one doesn't, teach the virtual one first, then fix
 Filmback. Write it down in `docs/eos-r.md`, with who saw it.
