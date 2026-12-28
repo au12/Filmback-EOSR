@@ -30,6 +30,8 @@ It takes about 40 minutes, half of it waiting.
 - [ ] Open it, and close it with trash. Ten times, quickly.
 - [ ] Open it and press the shutter button right away, in the middle of the start picture. Does the
       camera take the photo?
+- [ ] Hold the shutter in RAW until it slows down, let go, and press trash at once. The page says that the camera
+      is still saving. Photos on film appear only once the card light is off. All photos are on the card.
 - [ ] Tap things: a cartridge at the side, a button. Does it do what your finger is on?
 - [ ] *Settings*, *Help and report*, *Write a report*. It writes `FILMBACK/REPORT.TXT`.
 
@@ -74,6 +76,8 @@ It takes about 40 minutes, half of it waiting.
 - [ ] *Help and report*, *Sharp pages*: on, then close and open. **Nobody has ever tried this on a
       camera.** If the letters are finer now, it works. If the picture is wrong or it freezes: battery
       out, and leave it off.
+- [ ] An exposure of 30 seconds. Press trash in the middle of it, once. Nobody knows what happens on the display;
+      the exposure has to end as always, and the photo has to be on the card.
 - [ ] A card without Filmback. The camera is a plain EOS R.
 
 ## What helps afterwards

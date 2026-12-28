@@ -74,7 +74,7 @@ static const struct { const char *n; int code, up; } buttons[] = {
 static int button(const char *n) { int i; for (i = 0; buttons[i].n; i++) if (!strcmp(buttons[i].n, n)) return i; fprintf(stderr, "vr: no button called %s\n", n); exit(2); }
 
 static struct { const char *n; int *at; const char *var; } knobs[] = {
-    { "tick", &V.tick, NULL }, { "load", &V.load, NULL }, { "mode_ms", &V.mode_ms, NULL }, { "mode_dead", &V.mode_dead, NULL }, { "card_ms", &V.card_ms, NULL }, { "card_kbs", &V.card_kbs, NULL }, { "refuse_memory", &V.refuse_memory, NULL },
+    { "tick", &V.tick, NULL }, { "load", &V.load, NULL }, { "mode_ms", &V.mode_ms, NULL }, { "mode_dead", &V.mode_dead, NULL }, { "card_ms", &V.card_ms, NULL }, { "card_kbs", &V.card_kbs, NULL }, { "refuse_memory", &V.refuse_memory, NULL }, { "counts_ms", &V.counts_ms, NULL }, { "photo_kbs", &V.photo_kbs, NULL },
     { "slow_free", &V.slow_free, NULL }, { "hang_free", &V.hang_free, NULL }, { "hang_card", &V.hang_card, NULL }, { "stuck_ui", &V.stuck_ui, NULL }, { "stuck_maker", &V.stuck_maker, NULL }, { "free_mb", &V.free_mb, NULL }, { "exfat", &V.exfat, NULL },
     { "lit", &V.lit, NULL }, { "finder", &V.finder, NULL }, { "review", &V.review_s, "image_review_time" }, { "sleeps", &V.sleeps, "auto_power_off_time" }, { "heap", &V.heap, NULL }, { "menu", &V.menu, NULL }, { "movie", &V.movie, NULL },
     { "odd_colors", &V.odd_colors, NULL }, { "long", &V.long_ms, NULL }, { "day", &V.day, NULL }, { "number", &V.number, NULL }, { "folder", &V.folder, NULL }, { "trace", &V.trace, NULL }, { "room_photos", &V.room_photos, NULL }, { "seed", (int *)&V.seed, NULL }, { NULL, NULL, NULL } };
@@ -219,7 +219,7 @@ int main(int argc, char **argv)
 {
     static char line[4096]; vr *v = &V;
     if (argc < 2) { fprintf(stderr, "vr build/vr/filmback [R_180.sym] < what-to-do\n"); return 2; }
-    v->tick = 1; v->load = 60; v->mode_ms = 40; v->card_ms = 12; v->card_kbs = 90000; v->free_mb = 24000; v->lit = 1; v->review_s = 2; v->heap = 900; v->room_photos = 40; v->seed = 12345; v->day = 26 << 9 | 12 << 5 | 26;
+    v->tick = 1; v->load = 60; v->mode_ms = 40; v->card_ms = 12; v->card_kbs = 90000; v->counts_ms = 90; v->photo_kbs = 90000; v->free_mb = 24000; v->lit = 1; v->review_s = 2; v->heap = 900; v->room_photos = 40; v->seed = 12345; v->day = 26 << 9 | 12 << 5 | 26;
     v->folder = 100; snprintf(v->letters, sizeof v->letters, "IMG_");
     if (vr_start(v, argc > 2 ? argv[2] : SYM, argv[1])) return 2;
     signal(SIGPIPE, SIG_DFL);

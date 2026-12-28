@@ -312,11 +312,11 @@ int canon_shoot(vr *v, const char *raw, const char *jpg)
     if (jpg && *jpg) { if ((s->jpg = card_put(v, name, jpg)) < 0) return 1; s->size[1] = v->n[s->jpg].size; v->n[s->jpg].gone = 1; }
     from = v->c.t + MS(60);
     vr_soon(v, from, open_shutter, i, 0);
-    vr_soon(v, from + MS(90), counted, i, 0);
-    if (writes_until < from + MS(250)) writes_until = from + MS(250);
+    vr_soon(v, from + MS(v->counts_ms), counted, i, 0);
+    if (writes_until < from + MS(v->counts_ms + 160)) writes_until = from + MS(v->counts_ms + 160);
     vr_soon(v, writes_until, begun, i, 0);
     n = (s->raw >= 0 ? s->size[0] : 0) + (s->jpg >= 0 ? s->size[1] : 0);
-    writes_until += MS(120) + n * CPU_HZ / 90000000u;
+    writes_until += MS(120) + n * CPU_HZ / ((uint64_t)v->photo_kbs * 1000);
     vr_soon(v, writes_until, written, i, 0);
     vr_soon(v, from + MS(300), shows, i, 0);
     return 0;

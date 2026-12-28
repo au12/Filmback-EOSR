@@ -79,6 +79,7 @@ struct vr {
     int      fail[16], fails[16];       /* by kind of call: the Nth from now goes wrong, and so many in a row */
     int      long_ms;                   /* say so when fb_make works for so long without a rest */
     int      free_mb, cut_at, cut_how;  /* the battery goes at the Nth use of the card; what is left of open files: 0 nothing, 1 what was written, 2 all of it */
+    int      counts_ms, photo_kbs;      /* so long after the shutter a photo gets its number, and how fast Canon writes photos, in KB a second */
     int      exfat;                     /* a folder without files looks as if it weren't there */
 
     /* the module */
