@@ -60,7 +60,8 @@ out ends each of them. **Use an ordinary card for photos you can't take twice.**
   photo is saved, and gives it back at the first touch of the shutter button. In the virtual
   camera that took a tenth of a second at the most, at 288 different moments.
 - **From Canon's small memory,** the one that ends in `Err 70` when it runs out, it takes nothing at
-  all while the camera runs. The program itself takes 418 KB when the camera is switched on.
+  all while the camera runs. The program itself takes 431 KB when the camera is switched on.
+  Magic Lantern chooses from where, and leaves Canon at least 512 KB of the small memory.
 - **The screen** is drawn into Magic Lantern's own layer, over one of Canon's dialogs that takes the
   buttons meanwhile. Magic Lantern's menu works the same way.
 

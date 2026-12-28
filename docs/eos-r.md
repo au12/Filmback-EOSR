@@ -27,6 +27,11 @@ in one.
 - **Right after a burst, leave the card alone.** A log written two seconds after one made the camera hang.
   Filmback waits until the last photo has its number, Canon's memory is as empty as before, and three
   seconds have passed.
+- **A photo takes its room in Canon's memory before it has its number.** How long before is not known, and
+  neither is how long a slow card needs for the last ones of a burst. So Filmback keeps in mind how much
+  room there was while nobody touched the shutter, and waits until there is as much again. Until 2026-12-28 it
+  could take the room in the middle of a burst for all there is, and begin one or two photos too early. Seen
+  in the virtual R, with a slow card and late numbers (`counts_ms`, `photo_kbs`), before anybody had it.
 - **How urgent a task is decides everything.** At 0x1a, as urgent as Magic Lantern's own, live view takes two
   thirds of the processor. At 0x14 M-Film develops three times as fast. At 0x12 and 0x0a the camera froze.
 - **A task has to let go now and then,** or the others starve: 2 ms every 40, and 10 every 300.

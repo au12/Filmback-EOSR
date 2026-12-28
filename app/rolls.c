@@ -44,6 +44,9 @@ static int each_folder(void *ctx, const f_entry *f)
 {
     int n;
     (void)ctx;
+    /* Prints of a roll that nobody remembers: FILMBACK was deleted and copied to the card anew. A new roll
+     * never goes into the same folder, or its prints and theirs would get mixed up. */
+    if (f->folder && len(f->name) == 8 && !memcmp(f->name, "ROLL", 4) && (n = digits(f->name + 4, 4)) >= st.next_number && n < 9999) { st.next_number = (uint16_t)(n + 1); changed(); }
     if (!f->folder || len(f->name) != 8 || (n = digits(f->name, 3)) < 100 || folders == FOLDERS) return 1;
     folder[folders].number = (int16_t)n;
     copy(folder[folders].name, f->name, 9);

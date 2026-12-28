@@ -241,6 +241,7 @@ static int one_roll(roll *r)
         log_save();                         /* the camera may be off before the next one */
         if (lab_one) return FB_OK;
     }
+    if (lab_one) { lab.done = 1; lab.total = 0; return FB_OK; }     /* it isn't on the card any more. The roll waits as before */
     book(r->number, 0, 0, 0, ROLL_DONE, (now() - began) / 1000);
     state_save();
     return FB_OK;

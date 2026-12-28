@@ -196,6 +196,46 @@ def test_print_this_one_and_then_the_rest(t):
     t(sum("create B:/DCIM/ROLL0001" in x for x in r.log) == 2, "the one that is printed isn't printed again")
 
 
+def test_the_one_to_print_is_gone(t):
+    r = loaded(t, shots=3, phone=True)
+    r.open()
+    r.press("set")
+    tap(r, FRAME[2])
+    r("tap %d %d" % PRINT, "run 1500")
+    t(r.working and r.var("lab_one") == 1000002, "it is being printed", r.lab)
+    r.shoot(1, first=3)                 # a photo comes first; then somebody deletes the one that was to be printed
+    r("run 6000", "rm B:/DCIM/100EOS_R/IMG_0002.CR3")
+    r("press trash")
+    done(t, r, "nothing to print", 20)
+    n = r.state.writes
+    r("run 5000")
+    s = r.state
+    t(s.stage == 2 and s.page == "home" and s.writes - n < 20, "and leaves the card alone", (s.stage, s.page, s.writes - n))
+    develop(t, r, "the rest")
+    prints_are_right(t, r.card(), "the rest", [0], more=("--phone",))
+    prints_are_right(t, r.card(), "the rest", [2, 3], first=3, frame=2, more=("--phone",))
+
+
+def test_filmback_is_copied_to_the_card_anew(t):
+    # The folder FILMBACK was deleted before: it doesn't know its rolls any more, but their prints are there
+    r = loaded(t, shots=1, phone=True)
+    r.open()
+    develop(t, r, "before")
+    r("off", *[f"rm B:/FILMBACK/{n}.DAT" for n in ("STATE1", "STATE2", "MARKS1", "MARKS2")], "boot", "run 2000")
+    r.open()
+    r.press("set")
+    settings(r, {1: 1})
+    r.close()
+    r.shoot(1)
+    r("run 3000")
+    r.open()
+    develop(t, r, "anew")
+    c = r.card()
+    t(sorted(c.names("DCIM")) == ["100EOS_R", "ROLL0001", "ROLL0002"], "the new roll has a folder of its own", c.names("DCIM"))
+    prints_are_right(t, c, "before", [0], more=("--phone",))
+    prints_are_right(t, c, "anew", [1], roll=2, first=2, more=("--phone",))
+
+
 def test_another_film_begins_a_new_roll(t):
     r = loaded(t, shots=2, phone=True)
     r.open()

@@ -209,6 +209,22 @@ def test_not_while_canon_writes(t):
     t(r.until("lent", 30000) is not None and r.state.writing == 0, "written: now it is")
 
 
+def test_not_while_canon_writes_slowly(t):
+    # The number may come long after the photo, and at any moment of our look once a second
+    for late in (90, 400, 900):
+        for moment in (0, 250, 500, 750):
+            r = t.R(shot=1, counts_ms=late, photo_kbs=8000)
+            r(f"run {8000 + moment}", f"burst 8 200 {rig.raw(1)}", "press trash")
+            t(r.until("lent", 60000) is not None and r.state.writing == 0, f"numbers {late} ms late, moment {moment}: every photo is written first")
+
+
+def test_not_during_a_long_exposure(t):
+    for seconds in (4, 15, 30):
+        r = t.R(shot=1)
+        r(f"knob counts_ms {seconds * 1000}", "run 12000", f"shoot {rig.raw(1)}", "run 3000", "press trash")
+        t(r.until("lent", 60000) is not None and r.state.writing == 0 and r.state.photos == 2, f"{seconds} s: the photo comes first")
+
+
 def test_open_and_forgotten(t):
     r = t.R(shot=2)
     r.open()

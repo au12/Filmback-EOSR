@@ -12,7 +12,8 @@
 volatile int shutter_ms;
 static int file_is = -1, file_ms;       /* the last photo's number, and since when */
 static int free_is, free_ms;            /* photos that fit into Canon's memory, and since when */
-static int free_most;                   /* the same while there is nothing in it */
+static int free_most;                   /* the same while there is nothing in it. 0: not known yet */
+static int exposing;                    /* there was less room right after somebody had touched the shutter: a long exposure? */
 static int busy;                        /* photos have been taken that may not be on the card yet */
 static int day, memory;
 
@@ -34,29 +35,39 @@ void camera_look(void)
     memory = GetFreeMemForMalloc() / 1024;
 }
 
+static int peace(void) { return exposing ? 35000 : 10000; }
+
 int camera_second(void)
 {
     const int n = get_shooting_card()->file_number, t = (int)now(); int more = 0;
-    if (burst_count != free_is) { free_is = burst_count; free_ms = t; }
+    if (burst_count != free_is) {
+        if (burst_count < free_is && (t - shutter_ms < 3000 || get_halfshutter_pressed())) exposing = 1;
+        if (burst_count >= free_most) exposing = 0;
+        free_is = burst_count; free_ms = t;
+    }
     if (n != file_is) {
         /* another card has its own numbers: that is no burst. 9999 is followed by 1 */
-        if (file_is >= 0) { more = (n - file_is + 9999) % 9999; if (more >= 50) more = 0; file_ms = t; busy = 1; }
+        if (file_is >= 0) { more = (n - file_is + 9999) % 9999; if (more >= 50) more = 0; file_ms = t; busy = 1; exposing = 0; }
         else file_ms = t - 60000;
         file_is = n;
     } else if (busy) busy = !written(2000);
-    else free_most = burst_count;
+    /* A photo takes its room before it has its number. So less room than before counts as nothing new
+     * only once nobody has touched the shutter for a while, or it would soon seem to be written. */
+    if (!busy && (burst_count > free_most || (t - shutter_ms >= peace() && t - file_ms >= peace() && !get_halfshutter_pressed()))) free_most = burst_count;
     return more;
 }
 
 /* No new number for that long, no finger on the shutter for that long, and as much of Canon's
  * memory free as before the first photo. Another image quality changes how much that is: then
- * it is enough that nothing has moved for ten seconds. */
+ * it is enough that nothing has moved for ten seconds, or for longer than the longest exposure
+ * if one may have begun. And should that number never come to rest: no card takes five minutes for
+ * what fits into the memory. */
 int written(int ms)
 {
     const int t = (int)now();
     if (file_is < 0 || get_shooting_card()->file_number != file_is || burst_count != free_is) return 0;     /* newer than the last look */
     if (t - file_ms < ms || t - shutter_ms < ms || get_halfshutter_pressed()) return 0;
-    return burst_count >= free_most || (t - file_ms >= 10000 && t - free_ms >= 10000);
+    return (free_most && burst_count >= free_most) || (t - file_ms >= peace() && t - free_ms >= peace()) || (t - file_ms >= 300000 && t - shutter_ms >= 300000);
 }
 
 int since_photo(void) { return (int)now() - file_ms; }
