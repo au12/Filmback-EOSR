@@ -12,6 +12,7 @@
  *     wait                until nothing is left to do
  *     fine                stops with an error if a photo could not be shown
  *     work:N              only so many steps of the maker
+ *     same                stops with an error if the screen isn't what it would be with all of the page drawn anew
  *     shot:NAME           the screen, as OUT_FOLDER/NAME.ppm
  *     photo:FILE          the camera takes this one: a copy goes to the card
  *     day:YYYY-MM-DD  battery:N  sleeps:SECONDS  room:MB
@@ -33,7 +34,7 @@
 #include <unistd.h>
 
 static const char *card; static char *pool_; static uint32_t clock_ = 5000, px[PAGE_W * PAGE_H], seen_px[PAGE_W * PAGE_H];
-static int is_open, in_maker, lends = 1, has_pool, battery = 4, sleeps, room_mb = 24000, today = 26 << 9 | 12 << 5 | 26, folder_ = 100, number_, shows, picture;
+static int is_open, in_maker, lends = 1, has_pool, battery = 4, sleeps, room_mb = 24000, today = 26 << 9 | 12 << 5 | 26, folder_ = 100, number_, shows;
 #define POOL (14 << 20)
 
 static const char *real(const char *p) { static char b[4][1200]; static int k; k = (k + 1) & 3; snprintf(b[k], sizeof b[k], "%s/%s", card, strncmp(p, CARD, 3) ? p : p + 3); return b[k]; }
@@ -86,7 +87,7 @@ uint32_t *screen(int *pitch, int *w, int *h) { *pitch = page.pitch; *w = page.w;
 void cam_about(void) { say("  on a computer"); }
 void cam_menu(void) { }
 void screen_shown(void) { }
-void show(int from, int to) { shows++; memcpy(seen_px + from * page.pitch, page.px + from * page.pitch, (size_t)((to - from) * page.pitch) * 4); }
+void show(int x0, int y0, int x1, int y1) { shows++; for (; y0 < y1; y0++) memcpy(seen_px + y0 * page.pitch + x0, page.px + y0 * page.pitch + x0, (size_t)(x1 - x0) * 4); }
 
 /* ---- */
 static void lend(void) { memset(pool_, 0xA7, POOL); maker_begin(pool_, POOL); has_pool = 1; }
@@ -136,6 +137,14 @@ int main(int argc, char **argv)
             int q; uint32_t key = A_SAMPLE;
             for (q = -1; q < photos; q++) { if (q >= 0) key = photo[q] & 0xFFFFFF; if (want_trouble(key)) { fprintf(stderr, "desk: photo %u at word %d: %s\n", (unsigned)key, i, fb_error(want_trouble(key))); return 1; } }
         }
+        else if (!strcmp(s, "same")) {
+            static uint32_t is[PAGE_W * PAGE_H]; int q;
+            if (!is_open) continue;
+            round_(); if (!is_open || news != ui_shown || wants_open()) continue;         /* pictures have yet to come: until then others stand in for them */
+            memcpy(is, seen_px, sizeof is); ui_all(); round_();
+            for (q = 0; q < page.w * page.h && is[q] == page.px[q]; q++) { }
+            if (q < page.w * page.h) { fprintf(stderr, "desk: at word %d the page isn't what it should be: %d, %d of %d\n", i, q % page.w, q / page.w, page.w); return 1; }
+        }
         else if (sscanf(s, "work:%d", &x) == 1) { while (x-- > 0) { round_(); work(); } round_(); }
         else if (sscanf(s, "tap:%d:%d", &x, &y) == 2) { ui_event(T_DOWN, x, y); ui_event(T_UP, x, y); round_(); }
         else if (sscanf(s, "slide:%d:%d:%d:%d", &x, &y, &x2, &y2) == 4) { ui_event(T_DOWN, x, y); ui_event(T_UP, x2, y2); round_(); }
@@ -161,7 +170,7 @@ int main(int argc, char **argv)
             if (!(f = fopen(p, "wb"))) { fprintf(stderr, "desk: cannot write %s\n", p); return 1; }
             fprintf(f, "P6\n%d %d\n255\n", page.w, page.h);
             for (q = 0; q < page.w * page.h; q++) { const uint32_t v = seen_px[q]; const uint8_t c[3] = { (uint8_t)(v >> 16), (uint8_t)(v >> 8), (uint8_t)v }; fwrite(c, 1, 3, f); }
-            fclose(f); picture++;
+            fclose(f);
         }
         else { fprintf(stderr, "desk: what is %s?\n", s); return 2; }
     }

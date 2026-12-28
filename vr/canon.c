@@ -374,6 +374,7 @@ static void c_card(vr *v) { vr_return(v, card_at); }
 static void c_room(vr *v) { if (A(0) != card_at) vr_stop(v, "get_free_space_32k of something else"); vr_return(v, (uint32_t)v->free_mb * 32); }
 static void c_dcim(vr *v) { vr_return(v, folder_at); }
 static void c_prefix(vr *v) { vr_return(v, prefix_at); }
+static void c_heap_too(vr *v) { v->c.t += 3000; vr_return(v, 1400 * 1024); }
 static void c_heap(vr *v) { v->c.t += 3000; vr_return(v, (uint32_t)v->heap * 1024); }
 static void c_date(vr *v)
 {
@@ -388,7 +389,7 @@ const calls canon_calls[] = {
     { "XimrExe", c_ximr }, { "rgba_buffer_clear", c_clear }, { "r_menu_draw_begin", c_draw_begin }, { "r_menu_draw_end", c_draw_end }, { "bmp_vram", c_bmp }, { "display_is_on", c_is_on }, { "display_idle", c_idle },
     { "SetGUIRequestMode", c_mode }, { "CancelDateTimer", c_no_timer }, { "gui_menu_shown", c_menu_shown }, { "gui_open_menu", c_menu_open }, { "get_halfshutter_pressed", c_half },
     { "shoot_malloc_suite_contig", c_lend }, { "shoot_free_suite", c_give_back }, { "GetFirstChunkFromSuite", c_first }, { "GetMemoryAddressOfMemoryChunk", c_where }, { "GetSizeOfMemoryChunk", c_how_much },
-    { "get_shooting_card", c_card }, { "get_free_space_32k", c_room }, { "get_dcim_dir", c_dcim }, { "get_file_prefix", c_prefix }, { "GetFreeMemForMalloc", c_heap }, { "LoadCalendarFromRTC", c_date }, { NULL, NULL } };
+    { "get_shooting_card", c_card }, { "get_free_space_32k", c_room }, { "get_dcim_dir", c_dcim }, { "get_file_prefix", c_prefix }, { "GetFreeMemForMalloc", c_heap }, { "GetFreeMemForAllocateMemory", c_heap_too }, { "LoadCalendarFromRTC", c_date }, { NULL, NULL } };
 
 /* ------------------------------------------------------------ the start */
 

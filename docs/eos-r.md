@@ -3,8 +3,10 @@
 What Filmback relies on, and who found it out. All of it is about firmware 1.8.0, build 7.3.9. Most is
 from [riz's Magic Lantern for the EOS R](https://github.com/rizmarino/magiclantern-eosr) and
 [port of M-Film](https://github.com/rizmarino/mfilm-canon-film-simulation-eosr), read in their source and in
-the logs their author published from a real camera. Filmback itself has added nothing yet: it hasn't run
-in one.
+the logs their author published from a real camera. Filmback itself has been in
+one since 2026-12-28, Adam's: it opens and works beside Magic Lantern without a freeze that Adam noticed, but the pages came
+up slowly. What was done about that: [design.md](design.md#what-makes-it-quick). How long things take in there isn't measured yet;
+the report says it now, under SPEED.
 
 ## The machine
 
@@ -23,7 +25,11 @@ in one.
   `shoot_malloc_suite_contig`. riz's tests took 16 MB in one piece, several times over. Nobody knows what
   a photo does while it is lent, so Filmback gives it back at the first touch of the shutter button.
 - **Canon's own small memory** ends in `Err 70`. With 470 KB free a burst that filled the buffer passed,
-  with 450 it didn't.
+  with 450 it didn't. Magic Lantern leaves about 512 KB there, as its author measured, and takes what else it needs from a
+  second memory while that has more than 1.5 MB. A module lies in that second one, so a large one can push Magic Lantern's own
+  small pieces into the first. On Adam's R, with nothing but Filmback on, there was less than 470 KB with a page open,
+  2026-12-28. Since then Filmback is 25 KB smaller than what he had, counts while it is closed, and says both numbers in the
+  report.
 - **Right after a burst, leave the card alone.** A log written two seconds after one made the camera hang.
   Filmback waits until the last photo has its number, Canon's memory is as empty as before, and three
   seconds have passed.

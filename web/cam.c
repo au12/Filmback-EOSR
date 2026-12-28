@@ -134,7 +134,7 @@ void cam_about(void) { say("  the Film Lab"); }
 void cam_menu(void) { }
 uint32_t *screen(int *pitch, int *w, int *h) { *pitch = page.pitch; *w = page.w; *h = page.h; return seen; }
 void screen_shown(void) { fresh = 1; }
-void show(int from, int to) { memcpy(seen + from * page.pitch, page.px + from * page.pitch, (size_t)((to - from) * page.pitch) * 4); fresh = 1; }
+void show(int x0, int y0, int x1, int y1) { for (; y0 < y1; y0++) memcpy(seen + y0 * page.pitch + x0, page.px + y0 * page.pitch + x0, (size_t)(x1 - x0) * 4); }
 
 /* -------------------------------------------------- what the page calls */
 

@@ -45,8 +45,7 @@ for name, size, off, real in parts:
 for line in run(tool + "objdump", "-t", obj).splitlines():
     m = re.match(r"^(\w{8}) (.{7}) (\S+)\s+(\w{8}) (\S+)$", line)
     if m and m[3] in base and not m[5].startswith("$") and "d" not in m[2]:
-        print("%08x %s %s %d" % (base[m[3]] + int(m[1], 16), "t" if m[3].startswith(".text") else "d", m[5], int(m[4], 16)))
-want = known["__module_cbr_filmback"]
-have = [b for b in run(tool + "nm", obj).splitlines() if b.endswith(" __module_cbr_filmback")]
-if base[".data"] + int(have[0].split()[0], 16) != want:
+        print("%08x %s %s %d" % (base[m[3]] + int(m[1], 16), "t" if m[3].startswith(".text") and "O" not in m[2] else "d", m[5], int(m[4], 16)))
+have = re.search(r"^(\w{8}) .{7} (\S+)\s+\w{8} __module_cbr_filmback$", run(tool + "objdump", "-t", obj), re.M)
+if base[have[2]] + int(have[1], 16) != known["__module_cbr_filmback"]:
     raise SystemExit("names.py: the parts lie elsewhere")

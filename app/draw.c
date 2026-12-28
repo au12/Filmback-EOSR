@@ -24,11 +24,90 @@ int d_go_on(int dots)
     return !d_enough;
 }
 
-void d_page(uint32_t *px, int pitch, int w, int h) { page.px = px; page.pitch = pitch; page.w = w; page.h = h; }
+void d_page(uint32_t *px, int pitch, int w, int h) { page.px = px; page.pitch = pitch; page.w = w; page.h = h; d_forget(); }
 int  d_dots(int u) { return (u * page.w + PAGE_W / 2) >> 10; }
 static int fine(int u) { return u * page.w >> 6; }          /* units to 1/16ths of a dot */
 
 int d_ink(uint32_t c) { return (int)((c >> 16 & 255) * 77 + (c >> 8 & 255) * 150 + (c & 255) * 29) > 110 * 256 ? INK : 0xFFFFFF; }
+
+/* ------------------------------------------------------ only what has changed
+ *
+ * Whatever changes on a page, all of it is drawn anew: that is what keeps the pages simple. But
+ * most of it looks as before, and drawing takes time. So a page is gone through twice. The first
+ * time nothing is drawn. Each thing leaves a number in all the squares that it touches, made
+ * from what it is and where. The second time only the squares are drawn whose number isn't what
+ * it was the last time. So nothing may be drawn that depends on more than what goes into that number. */
+
+#define SQUARE 48                       /* dots each way; the copying to the display likes a multiple of 8 */
+#define ACROSS ((PAGE_W + SQUARE - 1) / SQUARE)
+#define DOWN   ((PAGE_H + SQUARE - 1) / SQUARE)
+static uint32_t is_now[DOWN][ACROSS], it_was[DOWN][ACROSS];
+static int noting;                      /* this is the first time         */
+static struct { int x0, y0, x1, y1; } only = { 0, 0, 32767, 32767 };       /* the second: what lies outside of this stays as it is */
+
+static uint32_t stir(uint32_t h, uint32_t v) { h = (h ^ v) * 0x01000193u; return h ^ h >> 15; }
+
+/* 1: whoever draws this has nothing more to do. x0 .. y1: dots that it stays within; h: all that it depends on */
+static int pass(int x0, int y0, int x1, int y1, uint32_t h)
+{
+    int x, y;
+    if (!noting) return x1 <= only.x0 || x0 >= only.x1 || y1 <= only.y0 || y0 >= only.y1;
+    x0 = MAX(x0, 0); y0 = MAX(y0, 0); x1 = MIN(x1, page.w); y1 = MIN(y1, page.h);
+    if (x0 >= x1 || y0 >= y1) return 1;
+    h = stir(stir(stir(h, (uint32_t)(x0 << 16 | y0)), (uint32_t)(x1 << 16 | y1)), 0x9E3779B9u);
+    for (y = y0 / SQUARE; y <= (y1 - 1) / SQUARE; y++) for (x = x0 / SQUARE; x <= (x1 - 1) / SQUARE; x++) is_now[y][x] = stir(is_now[y][x], h);
+    return 1;
+}
+/* the same for a box in units */
+static uint32_t of(int kind, int a, int b, int c, int d) { return stir(stir(stir(stir((uint32_t)kind * 0x85EBCA6Bu, (uint32_t)a), (uint32_t)b), (uint32_t)c), (uint32_t)d); }
+static int pass_box(int x, int y, int w, int h, uint32_t what)
+{
+    const uint32_t all = noting ? stir(stir(what, (uint32_t)(x << 16 ^ y)), (uint32_t)(w << 16 ^ h)) : 0;
+    return pass(d_dots(x) - 1, d_dots(y) - 1, d_dots(x + w) + 2, d_dots(y + h) + 2, all);
+}
+
+void d_note(int on) { noting = on; if (on) memset(is_now, 0, sizeof is_now); }
+void d_only(const area *r) { if (r) { only.x0 = r->x0; only.y0 = r->y0; only.x1 = r->x1; only.y1 = r->y1; } else { only.x0 = only.y0 = 0; only.x1 = only.y1 = 32767; } }
+void d_forget(void) { memset(it_was, 0, sizeof it_was); d_only(0); }     /* no square is ever 0, once something has been drawn on it */
+
+/* These rows were drawn over without all this. */
+void d_spoil(int from, int to)
+{
+    int y, x;
+    for (y = MAX(from, 0) / SQUARE; y < DOWN && y * SQUARE < to; y++) for (x = 0; x < ACROSS; x++) it_was[y][x] = 0;
+}
+
+static int size_of(const area *a) { return (a->x1 - a->x0) * (a->y1 - a->y0); }
+static area both(const area *a, const area *b) { area c; c.x0 = MIN(a->x0, b->x0); c.y0 = MIN(a->y0, b->y0); c.x1 = MAX(a->x1, b->x1); c.y1 = MAX(a->y1, b->y1); return c; }
+
+/* What has changed, as a few boxes that don't lie over each other. Going through the page once more costs as much as some squares. */
+int d_changed(area *to, int most)
+{
+    int n = 0, x, y, i, k, end; const int across = (page.w + SQUARE - 1) / SQUARE, down = (page.h + SQUARE - 1) / SQUARE;
+    for (y = 0; y < down; y++) for (x = 0; x < across; x = end) {
+        area s;
+        end = x + 1;
+        if (is_now[y][x] == it_was[y][x]) continue;
+        while (end < across && is_now[y][end] != it_was[y][end]) end++;
+        s.x0 = x; s.y0 = y; s.x1 = end; s.y1 = y + 1;
+        for (;;) {                      /* together with the one that this costs least for */
+            int best = -1, least = 0;
+            for (i = 0; i < n; i++) {
+                const area c = both(&to[i], &s); int more = size_of(&c) - size_of(&to[i]) - size_of(&s);
+                if (to[i].x0 < s.x1 && s.x0 < to[i].x1 && to[i].y0 < s.y1 && s.y0 < to[i].y1) more = -1000;
+                if (best < 0 || more < least) { best = i; least = more; }
+            }
+            if (best < 0 || (least > 8 && n < most)) break;
+            s = both(&to[best], &s);
+            for (k = best; k < n - 1; k++) to[k] = to[k + 1];
+            n--;
+        }
+        to[n++] = s;
+    }
+    for (i = 0; i < n; i++) { to[i].x0 *= SQUARE; to[i].y0 *= SQUARE; to[i].x1 = MIN(to[i].x1 * SQUARE, page.w); to[i].y1 = MIN(to[i].y1 * SQUARE, page.h); }
+    memcpy(it_was, is_now, sizeof it_was);
+    return n;
+}
 
 /* so much of b over a, 0..256 */
 static inline uint32_t mix(uint32_t a, uint32_t b, uint32_t much)
@@ -134,6 +213,14 @@ static void cross_row(int16_t *c, int xa, int xb, int h, int way, int wide)
     }
 }
 
+static void color_row(void *ctx, int y, int x, int n, const uint8_t *c)
+{
+    const uint32_t rgb = *(const uint32_t *)ctx | 0xFF000000u; uint32_t *o = page.px + y * page.pitch + x; int i = MAX(only.x0 - x, 0);
+    if (y < only.y0 || y >= only.y1) return;
+    n = MIN(n, only.x1 - x);
+    for (; i < n; i++) if (c[i] == 255) o[i] = rgb; else if (c[i]) o[i] = mix(o[i], rgb, c[i] + (c[i] >> 7));
+}
+
 void path_rows(int w, int h, path_row *fn, void *ctx)
 {
     int x0, wide, y, y0, y1, rows, i, k, r;
@@ -141,6 +228,7 @@ void path_rows(int w, int h, path_row *fn, void *ctx)
     if (!edges) return;
     x0 = limit(left >> 4, 0, w); wide = limit((right >> 4) + 1, x0, MIN(w, x0 + COUNT(cover))) - x0;
     y0 = MAX(top >> 4, 0); y1 = MIN((low + 15) >> 4, h);
+    if (fn == color_row) { y0 = MAX(y0, only.y0); y1 = MIN(y1, only.y1); }
     if (!wide) return;
     rows = MAX(CELLS / (wide + 2), 1);
     for (y = y0; y < y1 && d_go_on(edges * 16); y += rows) {
@@ -166,13 +254,15 @@ void path_rows(int w, int h, path_row *fn, void *ctx)
     edges = 0;
 }
 
-static void color_row(void *ctx, int y, int x, int n, const uint8_t *c)
+void path_fill(uint32_t rgb)
 {
-    const uint32_t rgb = *(const uint32_t *)ctx | 0xFF000000u; uint32_t *o = page.px + y * page.pitch + x; int i;
-    for (i = 0; i < n; i++) if (c[i] == 255) o[i] = rgb; else if (c[i]) o[i] = mix(o[i], rgb, c[i] + (c[i] >> 7));
+    uint32_t h = rgb; int i;
+    path_close();
+    if (!edges) return;
+    if (noting) for (i = 0; i < edges; i++) h = stir(stir(h, (uint32_t)edge[i].x0 << 16 ^ (uint16_t)edge[i].y0), (uint32_t)edge[i].x1 << 16 ^ (uint16_t)edge[i].y1);
+    if (pass((left >> 4) - 1, (top >> 4) - 1, (right >> 4) + 2, (low >> 4) + 2, h)) { edges = 0; return; }
+    path_rows(page.w, page.h, color_row, &rgb);
 }
-
-void path_fill(uint32_t rgb) { path_rows(page.w, page.h, color_row, &rgb); }
 
 /* ------------------------------------------------------------- letters */
 
@@ -222,7 +312,9 @@ static void fill_one(void *ctx) { path_fill(((fill *)ctx)->rgb); path_new(); }
 
 static int text(int x16, int y, int size, uint32_t rgb, const char *s)          /* x16: 1/16ths of a dot */
 {
-    const int k = (size * page.w << 10) / 1000; const slant m = { k, 0, 0, -k }; fill f; int far;
+    const int k = (size * page.w << 10) / 1000, high = d_dots(size) + 2, end = text_far(SEMI, s); const slant m = { k, 0, 0, -k }; fill f; int far; const char *c; uint32_t is = 0;
+    if (noting) for (is = of(1, x16, y, size, (int)rgb), c = s; *c; c++) is = stir(is, (uint8_t)*c);
+    if (pass((x16 >> 4) - high / 4, d_dots(y) - high, (x16 >> 4) + (int)((int64_t)end * k >> 20) + high / 4, d_dots(y) + high / 2, is)) return end;
     f.rgb = rgb;
     path_new();
     far = path_text(SEMI, &m, x16, fine(y), s, fill_one, &f);
@@ -238,19 +330,22 @@ void d_center(int x, int y, int size, uint32_t rgb, const char *s) { d_text(x - 
 
 void d_clear(void)
 {
-    int y, x;
-    for (y = 0; y < page.h && d_go_on(page.w); y++) { uint32_t *o = page.px + y * page.pitch; for (x = 0; x < page.w; x++) o[x] = 0xFF000000u; }
+    int y, x; const int x0 = MAX(only.x0, 0), x1 = MIN(only.x1, page.w), y1 = MIN(only.y1, page.h);
+    if (pass(0, 0, page.w, page.h, 2)) return;
+    for (y = MAX(only.y0, 0); y < y1 && d_go_on(x1 - x0); y++) { uint32_t *o = page.px + y * page.pitch; for (x = x0; x < x1; x++) o[x] = 0xFF000000u; }
 }
 
 void d_fill(int x, int y, int w, int h, uint32_t rgb)
 {
-    const int x1 = MIN(d_dots(x + w), page.w), y1 = MIN(d_dots(y + h), page.h); int i;
-    x = MAX(d_dots(x), 0);
-    for (y = MAX(d_dots(y), 0); y < y1 && d_go_on(x1 - x); y++) { uint32_t *o = page.px + y * page.pitch; for (i = x; i < x1; i++) o[i] = rgb | 0xFF000000u; }
+    const int x1 = MIN(MIN(d_dots(x + w), page.w), only.x1), y1 = MIN(MIN(d_dots(y + h), page.h), only.y1); int i;
+    if (pass_box(x, y, w, h, of(3, (int)rgb, 0, 0, 0))) return;
+    x = MAX(MAX(d_dots(x), 0), only.x0);
+    for (y = MAX(MAX(d_dots(y), 0), only.y0); y < y1 && d_go_on(x1 - x); y++) { uint32_t *o = page.px + y * page.pitch; for (i = x; i < x1; i++) o[i] = rgb | 0xFF000000u; }
 }
 
 void d_box(int x, int y, int w, int h, int r, uint32_t rgb)
 {
+    if (pass_box(x, y, w, h, of(4, r, (int)rgb, 0, 0))) return;
     path_new(); path_box(fine(x), fine(y), fine(w), fine(h), fine(r)); path_fill(rgb);
 }
 
@@ -258,6 +353,7 @@ void d_outline(int x, int y, int w, int h, int r, int thick, uint32_t rgb)
 {
     /* a box and, the other way round, the one inside of it: what lies between them */
     const int t = fine(thick), x0 = fine(x) + t, y0 = fine(y) + t, x1 = fine(x) + fine(w) - t, y1 = fine(y) + fine(h) - t, q = MAX(MIN(fine(r) - t, MIN(x1 - x0, y1 - y0) / 2), 0);
+    if (pass_box(x, y, w, h, of(5, r, thick, (int)rgb, 0))) return;
     path_new(); path_box(fine(x), fine(y), fine(w), fine(h), fine(r));
     path_to(x0 + q, y0); quarter(x0, y0 + q, x0, y0); path_line(x0, y1 - q); quarter(x0 + q, y1, x0, y1);
     path_line(x1 - q, y1); quarter(x1, y1 - q, x1, y1); path_line(x1, y0 + q); quarter(x1 - q, y0, x1, y0);
@@ -302,6 +398,7 @@ static void line_in_field(int x0, int y0, int x1, int y1, int thick)
 void d_icon(int x, int y, int size, int icon, int thick, uint32_t rgb)
 {
     const int16_t *p = icon_lines; const int x0 = d_dots(x) - 2, y0 = d_dots(y) - 2, ox = fine(x) - x0 * 16, oy = fine(y) - y0 * 16, k = fine(size), t = MAX(thick * k / 480, 12); int i, px = 0, py = 0, down = 0;
+    if (pass_box(x - 3, y - 3, size + 6, size + 6, of(6, icon, thick, (int)rgb, 0))) return;
     while (icon) if (*p++ == END) icon--;
     memset(field, 0, sizeof field);
     while (*p != END) {
@@ -322,27 +419,34 @@ void d_icon(int x, int y, int size, int icon, int thick, uint32_t rgb)
 
 /* ------------------------------------------------------------ pictures */
 
+/* which picture it is */
+static uint32_t of_image(int kind, const image *p, int more) { return of(kind, (int)p->id, p->w << 16 | p->h, more, 0); }
+
+/* From where to where on the page a picture goes that begins at x0, y0. */
+static int first_row(int y0) { return MAX(-y0, only.y0 - y0) > 0 ? MAX(-y0, only.y0 - y0) : 0; }
+static int last_row(void) { return MIN(page.h, only.y1); }
+
 void d_image(int x, int y, const image *p)
 {
-    int i; const int x0 = d_dots(x), y0 = d_dots(y), a = MAX(-x0, 0), n = MIN(p->w, page.w - x0) - a;
-    if (!p->px || n <= 0) return;
-    for (i = MAX(-y0, 0); i < p->h && y0 + i < page.h && d_go_on(n); i++) memcpy(page.px + (y0 + i) * page.pitch + x0 + a, p->px + i * p->w + a, (size_t)n * 4);
+    int i; const int x0 = d_dots(x), y0 = d_dots(y), a = MAX(MAX(-x0, only.x0 - x0), 0), n = MIN(p->w, MIN(page.w, only.x1) - x0) - a;
+    if (!p->px || pass(x0, y0, x0 + p->w, y0 + p->h, of_image(7, p, 0)) || n <= 0) return;
+    for (i = first_row(y0); i < p->h && y0 + i < last_row() && d_go_on(n); i++) memcpy(page.px + (y0 + i) * page.pitch + x0 + a, p->px + i * p->w + a, (size_t)n * 4);
 }
 
 void d_image_in(int x, int y, int w, int h, const image *p)
 {
-    const int x0 = d_dots(x), y0 = d_dots(y), wide = d_dots(w), high = d_dots(h), dx = MAX((wide - p->w) / 2, 0), dy = MAX((high - p->h) / 2, 0), n = MIN(MIN(p->w, wide), page.w - x0 - dx); int i;
-    if (!p->px || x0 < 0 || n <= 0) return;
-    for (i = 0; i < p->h && i < high && d_go_on(n); i++) if (y0 + dy + i >= 0 && y0 + dy + i < page.h) memcpy(page.px + (y0 + dy + i) * page.pitch + x0 + dx, p->px + i * p->w, (size_t)n * 4);
+    const int x0 = d_dots(x), y0 = d_dots(y), wide = d_dots(w), high = d_dots(h), dx = MAX((wide - p->w) / 2, 0), dy = MAX((high - p->h) / 2, 0), a = MAX(only.x0 - x0 - dx, 0), n = MIN(MIN(p->w, wide), MIN(page.w, only.x1) - x0 - dx) - a; int i;
+    if (!p->px || x0 < 0 || pass(x0, y0, x0 + wide, y0 + high, of_image(8, p, 0)) || n <= 0) return;
+    for (i = first_row(y0 + dy); i < p->h && i < high && y0 + dy + i < last_row() && d_go_on(n); i++) memcpy(page.px + (y0 + dy + i) * page.pitch + x0 + dx + a, p->px + i * p->w + a, (size_t)n * 4);
 }
 
 void d_image_over(int x, int y, const image *p, int dim)
 {
-    int i, k; const int x0 = d_dots(x), y0 = d_dots(y), end = MIN(p->w, page.w - x0);
-    if (!p->px) return;
-    for (i = MAX(-y0, 0); i < p->h && y0 + i < page.h && d_go_on(2 * p->w); i++) {
+    int i, k; const int x0 = d_dots(x), y0 = d_dots(y), end = MIN(p->w, MIN(page.w, only.x1) - x0), from = MAX(MAX(-x0, only.x0 - x0), 0);
+    if (!p->px || pass(x0, y0, x0 + p->w, y0 + p->h, of_image(9, p, dim)) || from >= end) return;
+    for (i = first_row(y0); i < p->h && y0 + i < last_row() && d_go_on(2 * (end - from)); i++) {
         const uint32_t *s = p->px + i * p->w; uint32_t *o = page.px + (y0 + i) * page.pitch + x0;
-        for (k = MAX(-x0, 0); k < end; k++) {
+        for (k = from; k < end; k++) {
             uint32_t v = s[k], a = v >> 24, under = o[k];
             if (!a) continue;
             if (dim < 256) v = (((v & 0xFF00FF) * (uint32_t)dim >> 8) & 0xFF00FF) | (((v & 0x00FF00) * (uint32_t)dim >> 8) & 0x00FF00);
@@ -355,9 +459,10 @@ void d_image_over(int x, int y, const image *p, int dim)
 
 void d_veil(int x, int y, int w, int h, uint32_t rgb, int much)
 {
-    const int x1 = MIN(d_dots(x) + d_dots(w), page.w), y1 = MIN(d_dots(y) + d_dots(h), page.h); int i;
-    x = MAX(d_dots(x), 0);
-    for (y = MAX(d_dots(y), 0); y < y1 && d_go_on(2 * (x1 - x)); y++) { uint32_t *o = page.px + y * page.pitch; for (i = x; i < x1; i++) o[i] = mix(o[i], rgb, (uint32_t)much); }
+    const int x1 = MIN(MIN(d_dots(x) + d_dots(w), page.w), only.x1), y1 = MIN(MIN(d_dots(y) + d_dots(h), page.h), only.y1); int i;
+    if (pass_box(x, y, w, h, of(10, (int)rgb, much, 0, 0))) return;
+    x = MAX(MAX(d_dots(x), 0), only.x0);
+    for (y = MAX(MAX(d_dots(y), 0), only.y0); y < y1 && d_go_on(2 * (x1 - x)); y++) { uint32_t *o = page.px + y * page.pitch; for (i = x; i < x1; i++) o[i] = mix(o[i], rgb, (uint32_t)much); }
 }
 
 /* ---------------------------------------------------------------- film */
@@ -369,13 +474,14 @@ static uint32_t between(uint32_t a, uint32_t b, int t, int n) { return mix(a, b,
 
 void d_film(int x, int y, int w, int h, int kind, int slot, int holes)
 {
-    const uint32_t *c = base[kind < 0 || kind > 4 ? 0 : kind]; const int x0 = d_dots(x), x1 = MIN(d_dots(x + w), page.w), y0 = d_dots(y), rows = d_dots(h), dark = d_dots(slot); int i, k;
-    for (i = 0; i < rows && y0 + i < page.h && d_go_on(x1 - x0 + 4 * dark); i++) {
+    const uint32_t *c = base[kind < 0 || kind > 4 ? 0 : kind]; const int x0 = d_dots(x), x1 = MIN(d_dots(x + w), page.w), y0 = d_dots(y), rows = d_dots(h), dark = d_dots(slot), from = MAX(MAX(x0, 0), only.x0), end = MIN(x1, only.x1); int i, k;
+    if (pass_box(x, y, w, h, of(11, kind, slot, holes, 0))) return;
+    for (i = MAX(only.y0 - y0, 0); i < rows && y0 + i < last_row() && d_go_on(end - from + 4 * dark); i++) {
         const int t = i * 1000 / rows; const uint32_t v = t < 180 ? between(c[1], c[0], t, 180) : t < 550 ? between(c[0], c[1], t - 180, 370) : between(c[1], c[2], t - 550, 450); uint32_t *o = page.px + (y0 + i) * page.pitch;
         if (y0 + i < 0) continue;
-        for (k = MAX(x0, 0); k < x1; k++) o[k] = v;
+        for (k = from; k < end; k++) o[k] = v;
         /* it comes out of the slot in the dark, and bends a little */
-        for (k = MAX(x0, 0); k < x1 && k < x0 + dark; k++) {
+        for (k = from; k < end && k < x0 + dark; k++) {
             const int s = (k - x0) * 1000 / dark;
             if (s < 350) o[k] = mix(v, 0, (uint32_t)(220 - (220 - 77) * s / 350));
             else if (s < 620) { o[k] = mix(v, 0, (uint32_t)(77 - 77 * (s - 350) / 270)); o[k] = mix(o[k], 0xFFD6AA, (uint32_t)(26 * (s - 350) / 270)); }
@@ -418,9 +524,9 @@ void d_film_words(int x, int y, int h, const char *film, int number)
 /* Rows y0 to y1 of a picture that lies in the middle of a box. */
 void d_image_rows(int x, int y, int w, int h, const image *p, int from, int to)
 {
-    const int x0 = d_dots(x) + MAX((d_dots(w) - p->w) / 2, 0), top = d_dots(y) + MAX((d_dots(h) - p->h) / 2, 0), n = MIN(p->w, page.w - x0); int i;
-    if (!p->px || n <= 0) return;
-    for (i = MAX(from - top, 0); i < p->h && top + i < MIN(to, page.h) && d_go_on(n); i++) if (top + i >= 0) memcpy(page.px + (top + i) * page.pitch + x0, p->px + i * p->w, (size_t)n * 4);
+    const int x0 = d_dots(x) + MAX((d_dots(w) - p->w) / 2, 0), top = d_dots(y) + MAX((d_dots(h) - p->h) / 2, 0), a = MAX(only.x0 - x0, 0), n = MIN(p->w, MIN(page.w, only.x1) - x0) - a; int i;
+    if (!p->px || pass(x0, MAX(top, from), x0 + p->w, MIN(top + p->h, to), of_image(12, p, top)) || n <= 0) return;
+    for (i = MAX(from - top, first_row(top)); i < p->h && top + i < MIN(to, last_row()) && d_go_on(n); i++) memcpy(page.px + (top + i) * page.pitch + x0 + a, p->px + i * p->w + a, (size_t)n * 4);
 }
 
 /* A small picture where a large one is going to be. It keeps its shape, unless that was only rounded. */
@@ -430,11 +536,11 @@ void d_image_wide(int x, int y, int w, int h, const image *p, int from, int to)
     if (!p->px || p->w < 2 || p->h < 2 || p->w >= 400) return;
     i = wide * p->h / p->w;
     if (i > high + high / 16) { k = high * p->w / p->h; x0 += (wide - k) / 2; wide = k; } else if (i < high - high / 16) { y0 += (high - i) / 2; high = i; }
-    if (x0 < 0 || y0 < 0 || x0 + wide > page.w || wide < 2 || high < 2) return;
-    for (i = MAX(from - y0, 0); i < high && y0 + i < MIN(to, page.h) && d_go_on(3 * wide); i++) {
+    if (x0 < 0 || y0 < 0 || x0 + wide > page.w || wide < 2 || high < 2 || pass(x0, MAX(y0, from), x0 + wide, MIN(y0 + high, to), of_image(13, p, y0 << 16 | high))) return;
+    for (i = MAX(from - y0, first_row(y0)); i < high && y0 + i < MIN(to, last_row()) && d_go_on(3 * wide); i++) {
         const uint32_t down = (uint32_t)i * ((uint32_t)(p->h - 1) * 65536 / (uint32_t)high), part = down >> 8 & 255, step = (uint32_t)(p->w - 1) * 65536 / (uint32_t)wide; const uint32_t *s = p->px + (down >> 16) * (uint32_t)p->w; uint32_t *o = page.px + (y0 + i) * page.pitch + x0, at = 0;
         for (k = 0; k < p->w; k++) line[k] = mix(s[k], s[k + p->w], part);
-        for (k = 0; k < wide; k++, at += step) o[k] = mix(line[at >> 16], line[(at >> 16) + 1], at >> 8 & 255) | 0xFF000000u;
+        for (k = 0; k < wide; k++, at += step) if (k >= only.x0 - x0 && k < only.x1 - x0) o[k] = mix(line[at >> 16], line[(at >> 16) + 1], at >> 8 & 255) | 0xFF000000u;
     }
 }
 
@@ -442,8 +548,9 @@ void d_image_wide(int x, int y, int w, int h, const image *p, int from, int to)
  * soft: how much of it is in between. much: how dark, 256: all of it. */
 void d_red_rows(int x, int y, int w, int h, int line, int soft, int much, int from, int to)
 {
-    const int x0 = MAX(d_dots(x), 0), x1 = MIN(d_dots(x) + d_dots(w), page.w), top = d_dots(y), high = d_dots(h), at = line < 0 ? -(1 << 20) : d_dots(line), blur = MAX(d_dots(soft), 1); int i, k;
-    for (i = MAX(from, MAX(top, 0)); i < MIN(MIN(to, top + high), page.h) && d_go_on(5 * (x1 - x0)); i++) {
+    const int x0 = MAX(MAX(d_dots(x), 0), only.x0), x1 = MIN(MIN(d_dots(x) + d_dots(w), page.w), only.x1), top = d_dots(y), high = d_dots(h), at = line < 0 ? -(1 << 20) : d_dots(line), blur = MAX(d_dots(soft), 1); int i, k;
+    if (pass(d_dots(x), MAX(top, from), d_dots(x) + d_dots(w), MIN(top + high, to), of(14, line, soft, much, top << 16 | high))) return;
+    for (i = MAX(from, MAX(top, first_row(0))); i < MIN(MIN(to, top + high), last_row()) && d_go_on(5 * (x1 - x0)); i++) {
         const int in = i - top - at; uint32_t *o = page.px + i * page.pitch; uint32_t part, light;
         if (in <= -blur) continue;
         part = in >= blur ? 256 : (uint32_t)((in + blur) * 128 / blur);        /* how much of it is red already */
@@ -464,15 +571,16 @@ void d_glow(int cx, int cy, uint32_t a, uint32_t b, uint32_t c)
 {
     /* every fourth dot across and down is worked out; it changes that slowly */
     uint32_t way[1024 / 4 + 2]; int y, x, i;
-    for (y = 0; y < page.h && d_go_on(2 * page.w); y++) {
+    const int from = first_row(0), x1 = MIN(page.w, only.x1);
+    if (pass(0, 0, page.w, page.h, of(15, cx << 16 | cy, (int)a, (int)b, (int)c))) return;
+    for (y = from; y < last_row() && d_go_on(2 * page.w); y++) {
         uint32_t *o = page.px + y * page.pitch;
-        if (y & 3) { memcpy(o, o - page.pitch, (size_t)page.w * 4); continue; }
-        for (i = 0; i <= page.w / 4; i++) {
-            const int dx = i * 4 * PAGE_W / page.w - cx, dy = y * PAGE_W / page.w - cy, d = dx * dx + dy * dy;
+        if (y == from || !(y & 3)) for (i = 0; i <= page.w / 4; i++) {
+            const int dx = i * 4 * PAGE_W / page.w - cx, dy = (y & ~3) * PAGE_W / page.w - cy, d = dx * dx + dy * dy;
             int r = 0, bit = 1 << 10; for (; bit; bit >>= 1) if ((r + bit) * (r + bit) <= d) r += bit;
             r = limit(r - 60, 0, 700);
             way[i] = r < 385 ? mix(a, b, (uint32_t)(r * 256 / 385)) : mix(b, c, (uint32_t)((r - 385) * 256 / 315));
         }
-        for (x = 0; x < page.w; x++) o[x] = way[x >> 2] | 0xFF000000u;
+        for (x = MAX(only.x0, 0); x < x1; x++) o[x] = way[x >> 2] | 0xFF000000u;
     }
 }

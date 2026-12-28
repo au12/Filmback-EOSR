@@ -52,6 +52,7 @@ def loaded(t, shots=0, length=0, phone=False, **knobs):
     """A camera with Gold 200 in it, and photos on that. length: clicks down from 36 frames."""
     r = t.R(**knobs)
     r.open()
+    r.press("set")                          # color negative
     for _ in range(length):
         r("press down")
     r.press("set")
@@ -223,7 +224,7 @@ def test_filmback_is_copied_to_the_card_anew(t):
     develop(t, r, "before")
     r("off", *[f"rm B:/FILMBACK/{n}.DAT" for n in ("STATE1", "STATE2", "MARKS1", "MARKS2")], "boot", "run 2000")
     r.open()
-    r.press("set")
+    r.press("set", "set")
     settings(r, {1: 1})
     r.close()
     r.shoot(1)
@@ -240,6 +241,8 @@ def test_another_film_begins_a_new_roll(t):
     r = loaded(t, shots=2, phone=True)
     r.open()
     r.press("right", "set")
+    t(r.page == "kinds", "the kinds of film", r.page)
+    r.press("set")
     t(r.page == "shelf", "the shelf", r.page)
     r.press("prev", "set")                  # one to the left of Gold 200 is Portra 400
     r.close()

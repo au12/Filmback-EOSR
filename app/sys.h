@@ -49,8 +49,8 @@ void cam_about(void);                   /* writes what there is to say about it 
 void cam_menu(void);                    /* opens Magic Lantern's          */
 
 /* ---- the screen */
-void show(int from, int to);            /* these rows of dots of the page are new */
+void show(int x0, int y0, int x1, int y1);          /* this part of the page is new, in dots, without x1 and y1. It is seen after screen_shown() */
 uint32_t *screen(int *pitch, int *w, int *h);       /* the screen itself, to draw on: for the start picture */
-void screen_shown(void);                /* what was drawn on it can be seen now */
+void screen_shown(void);                /* what was drawn there, or came with show(), can be seen now */
 
 #endif

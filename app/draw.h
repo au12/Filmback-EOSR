@@ -28,6 +28,15 @@ extern volatile int d_enough;           /* 1: nobody is going to see this page a
 extern void (*d_rest)(void);            /* called every few milliseconds while something is drawn; or NULL */
 int  d_go_on(int dots);                 /* so many more have been drawn. 0: nobody is going to see them */
 
+/* ---- only what has changed. A page is gone through once to note what is where, with d_note(1) before and d_note(0)
+ * after it. Then d_changed() says which parts of it aren't as before, and it is drawn for each of these, after d_only() */
+typedef struct { int x0, y0, x1, y1; } area;                   /* in dots; without x1, y1 */
+void d_note(int on);
+int  d_changed(area *to, int most);                    /* how many               */
+void d_only(const area *r);                            /* what lies outside stays as it is; NULL: all may be drawn on */
+void d_forget(void);                                    /* everything is new the next time */
+void d_spoil(int from, int to);                         /* and here only these rows of dots */
+
 /* ---- the colors that are always the same */
 #define WHITE  0xF7F4EE                 /* letters */
 #define QUIET  0xC4BFB6                 /* those that say less */
@@ -76,7 +85,7 @@ enum { I_DEVELOP, I_FILM, I_SETTINGS, I_CAMERA, I_BACK, I_CROSS, I_MORE, I_CHECK
 void d_icon(int x, int y, int size, int icon, int thick, uint32_t rgb);         /* thick: tenths of a 48th of its size */
 
 /* ---- pictures: already as many dots as they get on the page */
-typedef struct { const uint32_t *px; int w, h; } image;
+typedef struct { const uint32_t *px; int w, h; uint32_t id; } image;           /* id: another one for each picture, wherever it lies */
 void d_image(int x, int y, const image *p);
 void d_image_in(int x, int y, int w, int h, const image *p);        /* in the middle of a box, and nothing outside of it */
 void d_image_over(int x, int y, const image *p, int dim);   /* with see-through places, 0xAARRGGBB, colors times A already. dim: 0..256 */

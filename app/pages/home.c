@@ -38,7 +38,7 @@ static void words(const roll *r, char *t, int room)
     else if (!f) put(t, room, "Card full.\nMake room for prints.");
     else if (f > 0) put(t, room, "Room for %d of %d prints", f, n);
     else if (cam_battery() < 2) put(t, room, "Battery low");
-    else if (cam_memory() && cam_memory() < 470) put(t, room, "Magic Lantern needs memory.\nSwitch off other modules.");
+    else if (cam_memory() && cam_memory() < 470) put(t, room, "The camera is short of memory.\nKeep bursts short.");
     else if (rolls > 1) put(t, room, "%d rolls wait", rolls);
     else if (rolls) { for (i = 0; i < ROLLS; i++) if (st.r[i].number && st.r[i].is == ROLL_WAITING && lab_left(&st.r[i])) { put(t, room, "Roll %d waits", st.r[i].number); break; } }
     else if (!frames_of(r)) put(t, room, "Loaded. Take photos.");
@@ -65,7 +65,7 @@ static uint32_t last_print(int *film_is, int *ev)
 static void draw(void)
 {
     static const uint8_t art[] = { I_DEVELOP, I_FILM, 0, I_SETTINGS, I_CAMERA }; static const char *const word[] = { "Develop", "Film", "Prints", "Settings", "Camera" };
-    char t[72]; const image *can; int i, k, n = 0, first = 0, is = -1, count; roll r; const int loaded = roll_get(0, &r); can_place c;
+    char t[72]; const image *can; int i, k, n = 0, first = 0, is = -1, count; roll r; const int loaded = roll_get(0, &r); uint32_t key, newest = 0; can_place c;
     waits = lab_waiting(&rolls);
     d_clear();
     ui_color = loaded ? roll_color(&r) : 0xFABA1A;
@@ -79,7 +79,9 @@ static void draw(void)
             spot(FRAME + i, MAX(x, 316), 100, w, 307);
             if (i >= count) { if (r.length && !count) d_film_words(x, 100, 307, r.name, i + 1); continue; }
             d_film_words(x, 100, 307, r.name, count - i);
-            photo_at(x, 148, 316, 211, i < n ? photo[first + n - 1 - i] & 0xFFFFFF : 0, is, i < n ? r.ev + mark_ev(photo[first + n - 1 - i] & 0xFFFFFF) : 0);
+            key = looks ? i < n ? photo[first + n - 1 - i] & 0xFFFFFF : 0 : warm_key(i);
+            photo_at(x, 148, 316, 211, key, is, key ? r.ev + mark_ev(key) : 0);
+            if (!i) newest = key;
         }
         can_size(d_dots(can_units[CAN_LARGE]), &c);
         if ((can = want_can(is, CAN_LARGE)) != NULL) d_image_over(34, 18, can, 256);
@@ -117,6 +119,8 @@ static void draw(void)
         }
         d_center(x + 93, 656, 32, ink, t);
     }
+    /* the last photo large: for the film page, and for PLAY */
+    if (newest && looks) { const int ev = r.ev + mark_ev(newest); want_soon(newest, is, ev, 708, 472); want_soon(newest, is, ev, 837, 558); }
 }
 
 static void open_sheet(int frame) { sheet_roll = 0; sheet_frame = frame; ui_go(&sheet); }
@@ -126,7 +130,7 @@ static void act(int id)
     roll r; const int loaded = roll_get(0, &r), n = loaded ? frames_of(&r) : 0;
     switch (id) {
     case DEVELOP: if (waits) darkroom_go(0, 0); else if (loaded) open_sheet(0); break;
-    case FILM_: case SHELF: shelf_for = SHELF_LOAD; ui_go(&shelf); break;
+    case FILM_: case SHELF: shelf_go(SHELF_LOAD, 0, 0); break;
     case PRINTS_: ui_go(&prints); break;
     case SETUP_: ui_go(&setup); break;
     case CAMERA: ui_leave(); break;

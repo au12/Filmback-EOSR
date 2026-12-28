@@ -14,7 +14,7 @@ from rolls import develop, loaded, prints_are_right, raws_are_untouched, tap, AL
 
 LONG = bool(os.environ.get("LONG"))
 STEP = 1 if LONG else 7
-OURS = {"FILMS", "FILMS.PAK", "SAMPLE.NEG", "FILMS.IDX", "STATE1.DAT", "STATE2.DAT", "MARKS1.DAT", "MARKS2.DAT", "PROOFS", "LOG1.TXT", "LOG2.TXT", "LOGOLD.TXT", "REPORT.TXT"}
+OURS = {"FILMS", "FILMS.PAK", "SAMPLE.NEG", "HOME.DAT", "FILMS.IDX", "STATE1.DAT", "STATE2.DAT", "MARKS1.DAT", "MARKS2.DAT", "PROOFS", "LOG1.TXT", "LOG2.TXT", "LOGOLD.TXT", "REPORT.TXT"}
 
 
 def copies(t, r, first, last, step, commands, what, check):
@@ -71,12 +71,12 @@ def test_battery_at_the_first_opening(t):
         r = t.R(shot=2)
 
         def check(what, s, c):
-            t(s[1].page == "shelf" and s[1].stopped == 0, f"{what}: the next time the films are there", s[1].d)
+            t(s[1].page == "kinds" and s[1].stopped == 0, f"{what}: the next time the films are there", s[1].d)
             t(s[2].page == "home", f"{what}: and one can be loaded", s[2].d)
             nothing_strange(t, c, what, 0)
             raws_are_untouched(t, c, what, 2)
 
-        copies(t, r, 1 + how, 100, STEP + 2, f"cut @ {how}; press trash; run 9000; state; cut 0 0; boot; run 2500; press trash; run 9000; state; press set; run 2000; state", f"first opening, {how},", check)
+        copies(t, r, 1 + how, 100, STEP + 2, f"cut @ {how}; press trash; run 9000; state; cut 0 0; boot; run 2500; press trash; run 9000; state; press set; run 1500; press set; run 2000; state", f"first opening, {how},", check)
 
 
 def test_battery_while_something_is_saved(t):
@@ -88,7 +88,7 @@ def test_battery_while_something_is_saved(t):
         t(s[1].page == "home" and s[1].stopped == 0, f"{what}: a film is in", s[1].d)
         nothing_strange(t, c, what, 0)
 
-    copies(t, r, 1, 24, 1, "cut @ 0; press set; run 700; tap 98 57; run 200; tap 883 392; run 800; tap 330 57; run 200; tap 938 300; run 800; press menu; run 500; press right; press set; run 700; press next 3; press set; run 1500; press trash; run 1500; state; "
+    copies(t, r, 1, 24, 1, "cut @ 0; press set; run 700; tap 98 57; run 200; tap 883 392; run 800; tap 330 57; run 200; tap 938 300; run 800; press menu; run 500; press right; press set; run 700; press set; run 700; press next 3; press set; run 1500; press trash; run 1500; state; "
            "cut 0 0; boot; run 2500; press trash; run 5000; state; words st 1", "saving, at", check)
 
 

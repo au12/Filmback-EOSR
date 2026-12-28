@@ -149,7 +149,10 @@ static int round_(void)
     if (to - line < 6 || (int)now() - line_ms < 450) return to < line;
     from = MAX(line - 30, 0); line = to; line_ms = (int)now(); to = MIN(to + 30, PH + 2 * EDGE);
     paper(from, to);
-    show(d_dots(PY + from), d_dots(PY + to));
+    from = d_dots(PY + from); to = d_dots(PY + to);
+    d_spoil(from, to);
+    show(d_dots(PX) & ~7, from, MIN((d_dots(PX + PW + 2 * EDGE) + 8) & ~7, page.w), to);
+    screen_shown();
     return 0;
 }
 

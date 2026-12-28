@@ -101,8 +101,8 @@ $(CAM)/build/module_strings.h: tools/strings.py VERSION
 	@mkdir -p $(@D)
 	$(PY) tools/strings.py > $@
 # All names but the module's own stay inside: hundreds of them could be another module's as well.
-$(B)/filmback.mo: $(CAMOBJ)
-	$(ARM)ld -r -o $(CAM)/all.o $^
+$(B)/filmback.mo: $(CAMOBJ) tools/one.ld
+	$(ARM)ld -r -T tools/one.ld -o $(CAM)/all.o $(CAMOBJ)
 	$(ARM)objcopy -w --keep-global-symbol='__module_*' $(CAM)/all.o $(CAM)/one.o
 	$(ARM)strip --strip-debug --strip-unneeded --discard-all -o $@ $(CAM)/one.o
 camera: $(B)/filmback.mo
@@ -159,6 +159,7 @@ test-crx: host $(B)/fbdev-san $(B)/fbdev-arm raws
 	$(PY) tests/crx.py
 test-walk: host card raws
 	$(PY) tests/walk.py 100
+	$(PY) tests/kept.py
 test-web: host card raws
 	$(PY) tests/web.py
 test-card:

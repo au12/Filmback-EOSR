@@ -72,6 +72,7 @@ void ask_push(void);                    /* the maker has fb_ui call screen_push(
 
 /* ---- camera.c */
 int  camera_known(void);                /* is this the camera and the firmware that all of this is for? */
+void camera_heap(void);
 void camera_look(void);                 /* what takes longer to ask for: the date, Canon's memory */
 int  camera_second(void);               /* once a second. Photos since the last time */
 int  written(int ms);                   /* every photo is on the card, and nobody has touched the shutter for so long */

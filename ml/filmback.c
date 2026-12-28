@@ -349,6 +349,7 @@ static unsigned int second_hook(unsigned int ctx)
     }
     notice_second(photos_);
     if (stage != CLOSED) return 0;
+    if (!running) camera_heap();
     if (trash_ms && photo_view()) { open_up(OPEN_HOME); return 0; }
     if (trash_ms && t - trash_ms > 5000) trash_ms = 0;
     if (!running && (look_at_newest || maker_left()) && t - errand_ms > (look_at_newest ? 1000 : 20000) && written(3000)) { errand_ms = t; run(ERRAND); }

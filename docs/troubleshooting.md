@@ -57,6 +57,11 @@ off* to the longest time. Opening Filmback again goes on where it stopped.
 **"Card full. Make room for prints."** A roll of 36 at full size takes about 400 MB. Delete prints of
 an old roll in *Prints*, or raws in Canon's playback, and choose *Develop* again.
 
+**"The camera is short of memory. Keep bursts short."** Canon has less than 470 KB left for itself. Photos and
+developing are fine, but a burst that fills the camera's buffer can end in `Err 70`. Switch off Magic Lantern's
+other modules and restart. If none is on, there is nothing you can do about it: send the report, it says how much
+is left.
+
 **"The camera has no memory free."** Canon doesn't lend what Filmback needs. Switch off and on. If it
 stays, another module of Magic Lantern is taking it: switch the others off under *Modules*.
 
@@ -95,7 +100,7 @@ shows them, under *Prints*. [To your phone](using.md#the-prints).
 3. Open an [issue](https://github.com/au12/Filmback-EOSR/issues), say what you did and what you saw,
    and attach `FILMBACK/REPORT.TXT`.
 
-The report begins with what looks wrong, in plain words. Then come the rolls, the settings, what the
+The report begins with what looks wrong, in plain words. Then come the times that things took, the rolls, the settings, what the
 camera has to spare, and the log. No names, no serial number, no pictures.
 
 Please ask here and not at Magic Lantern's: they have nothing to do with Filmback.

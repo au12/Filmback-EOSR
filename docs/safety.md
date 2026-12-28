@@ -4,7 +4,7 @@ The short version: Filmback never writes to Canon's firmware and never writes to
 settings. Take the card out and you have the EOS R you always had. What is left is the one start-up
 switch, and Canon's own command turns it on and off.
 
-**Filmback has not run in a real EOS R yet.** It has run many thousand times in a
+**Filmback has only been tried in one real EOS R, since 2026-12-28.** It has run many thousand times in a
 [virtual one](development.md#the-virtual-eos-r), with the very file that goes on the card, linked
 by Magic Lantern's own code. That one is stricter than the real camera: it stops at anything that
 nobody has seen a real R do. But it is not a camera.

@@ -59,11 +59,13 @@ int cache_soon(const thing *t)
     return is;
 }
 
-/* The same photo as large, on another film or in another light: better than a dark frame until the right one is there. */
+/* The same photo as large, on another film or in another light: better than a dark frame until the right one is there.
+ * It stays with the one it took the last time. */
 uint8_t *cache_like(const thing *t)
 {
-    const unsigned was = lock(); int i, best = -1;
-    for (i = 0; i < entries; i++) if (e[i].ready && e[i].is.is == t->is && e[i].is.key == t->key && e[i].is.step == t->step && e[i].is.w == t->w && e[i].is.h == t->h && (best < 0 || e[i].used > e[best].used)) best = i;
+    static const uint8_t *last; const unsigned was = lock(); int i, best = -1;
+    for (i = 0; i < entries; i++) if (e[i].ready && e[i].is.is == t->is && e[i].is.key == t->key && e[i].is.step == t->step && e[i].is.w == t->w && e[i].is.h == t->h && (best < 0 || (e[best].at != last && (e[i].at == last || e[i].used > e[best].used)))) best = i;
+    if (best >= 0) last = e[best].at;
     unlock(was);
     return best < 0 ? NULL : e[best].at;
 }
@@ -103,6 +105,21 @@ void cache_drop(int is)
     unlock(was);
 }
 
+/* All that the page on the screen shows. Nothing may be made or thrown away meanwhile. */
+void cache_page(void (*fn)(void *ctx, const thing *t, const uint8_t *p, uint32_t size), void *ctx)
+{
+    int i;
+    for (i = 0; i < entries; i++) if (e[i].ready && e[i].used == draws) fn(ctx, &e[i].is, e[i].at, e[i].size);
+}
+
+/* Every picture of that photo, and what they are made from. */
+void cache_drop_photo(uint32_t key)
+{
+    const unsigned was = lock(); int i;
+    for (i = entries - 1; i >= 0; i--) if (e[i].is.key == key && (e[i].is.is == A_PICTURE || e[i].is.is == A_NEGATIVE)) out(i);
+    unlock(was);
+}
+
 void cache_hold(const uint8_t *p) { if (holds < COUNT(held)) held[holds++] = p; }
 void cache_let_go(void)           { holds = 0; }
 void cache_ahead(int is)          { ahead = is; }
@@ -113,7 +130,7 @@ static int may_go(int i, int hard)
     int k;
     if (!e[i].ready || (e[i].is.is == A_PROOFS && e[i].is.key == proofs_new)) return 0;
     if (ahead && e[i].used == draws - 1 && e[i].is.is == A_PICTURE) return 0;     /* one of those doesn't push out another */
-    if (e[i].used == draws && !(hard && (e[i].is.is == A_NEGATIVE || e[i].is.is == A_PROOFS))) return 0;
+    if (e[i].used == draws && !(hard && (e[i].is.is == A_NEGATIVE || e[i].is.is == A_PROOFS || e[i].is.is == A_TABLE))) return 0;
     for (k = 0; k < holds; k++) if (held[k] >= e[i].at && held[k] < e[i].at + e[i].size) return 0;
     return 1;
 }

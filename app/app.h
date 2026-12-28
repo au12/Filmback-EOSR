@@ -9,6 +9,7 @@
  *     rolls.c     which raws belong to which roll
  *     films.c     the film recipes on the card
  *     cache.c     pictures, cartridges and film tables in the memory Canon lends
+ *     warm.c      the first page's pictures, for the next time
  *     maker.c     makes them, in the order the page wants them, and all else that takes a while
  *     lab.c       develops
  *     draw.c      letters, boxes, film, pictures
@@ -182,6 +183,9 @@ void  films_ready(void);                /* what they were the last time   */
 int   films_look(char *room);           /* what is on the card now; room: 16 KB. 1: something is new */
 int   film_find(const char *file);      /* -1: not on the card            */
 int   film_read(const char *file, fb_film *f, char *room);      /* FB_OK or what is wrong */
+enum { GROUP_NEGATIVE, GROUP_SLIDE, GROUP_BW, GROUP_CINE, GROUP_OTHER, GROUPS };
+enum { CAN_HIE = 26, CAN_AEROCHROME = 28, CAN_CINE400 = 33 };   /* LABEL in their recipes */
+int   film_group(int i);                /* what kind of film it is, for somebody who looks for one: GROUP_... */
 void  film_label(const film_card *c, fb_film *f);   /* what can_draw() needs */
 uint32_t film_color(const uint8_t *accent);         /* 0xRRGGBB, bright enough for a button */
 /* The films that come with Filmback have been made ready on a computer: their tables, and their
@@ -246,6 +250,18 @@ uint32_t cache_room(void);
 void  cache_drop(int is);               /* all of these; 0: all           */
 void  cache_forget(const thing *t);
 void  cache_draw(void);                 /* what is asked for from now on belongs to a new page */
+void  cache_page(void (*fn)(void *ctx, const thing *t, const uint8_t *p, uint32_t size), void *ctx);
+void  cache_drop_photo(uint32_t key);
+/* In front of every picture in there. 64 bytes: the card's own transport writes to round addresses */
+typedef struct { image im; uint8_t spare[64 - sizeof(image)]; } picture;
+uint32_t picture_id(void);
+
+/* ---- warm.c: the first page's pictures, kept on the card */
+void  warm_begin(void);
+void  warm_load(void);
+void  warm_check(void);                 /* the card has been read: are they still right? */
+int   warm_save(void);
+uint32_t warm_key(int i);               /* before the card has been read: the roll's newest photo is 0. 0: not known */
 
 enum { DO_LOOK = 1, DO_FILMS = 2, DO_DEVELOP = 4, DO_REPORT = 8, DO_DELETE = 16 };
 void  maker_begin(void *mem, uint32_t size);
@@ -305,6 +321,12 @@ void  prints_delete(int number);
 /* ---- report.c */
 void  note(const char *f, ...) __attribute__((format(printf, 1, 2)));   /* a line in the log */
 void  say(const char *f, ...) __attribute__((format(printf, 1, 2)));    /* a line in the report */
+/* How long things take, for the report: what a computer can't tell. */
+enum { ON_RAW, ON_CARD, ON_PICTURE, ON_FILM, ON_CAN, ON_PAGE, SPENT };
+void  spent(int on, uint32_t ms);
+enum { AT_PAGE, AT_MEMORY, AT_KEPT, AT_LIST, AT_ALL, MOMENTS };
+void  reached(int what);                /* since Filmback was opened; the first time counts */
+void  reached_none(void);
 int   report_save(void);                /* 1: it is on the card           */
 void  log_save(void);
 
@@ -331,10 +353,13 @@ void  app_start(void);                  /* once, when the camera is switched on 
 void  ui_open(int why);
 void  ui_event(int k, int x, int y);    /* from the camera's own task: takes a note */
 int   ui_step(void);                    /* one round: 0: close            */
+int   ui_shows(const ui_page *p);       /* this page, all of it, with everything on it */
 void  ui_all(void);                     /* everything is to be drawn again */
 void  ui_go(const ui_page *p);
+void  ui_instead(const ui_page *p);     /* of the one that is open         */
 void  ui_only(const ui_page *p);        /* over Home, forgetting how we got here */
 void  ui_back(void);
+void  ui_back_over(const ui_page *p);   /* and past this one, if it is what is behind */
 void  ui_leave(void);
 /* While drawing: what can be chosen and tapped */
 #define ONLY_TOUCH 0x100
@@ -348,12 +373,19 @@ void  text_lines(int x, int y, int size, int step, uint32_t rgb, const char *s);
 int   text_wrap(int x, int y, int w, int size, int step, uint32_t rgb, const char *s);  /* returns the next line's y */
 
 /* ---- pages */
-extern const ui_page home, shelf, sheet, one_photo, darkroom, prints, setup, help;
+extern const ui_page home, kinds, shelf, sheet, one_photo, darkroom, prints, setup, help;
 void  start_draw(int ms);               /* the picture for the time until the first page is there, so long after it began */
 int   not_yet(void);                    /* 1: the camera is still saving photos, for so long that it should be said. -1: it has no memory to spare */
 enum { SHELF_LOAD, SHELF_CHANGE, SHELF_AGAIN };
 extern int shelf_for, shelf_roll;       /* SHELF_..., and the roll that gets the film */
 extern uint32_t shelf_one;              /* SHELF_AGAIN: only this photo of it, if not 0 */
+extern int shelf_group;                 /* GROUP_...: only these          */
+extern uint8_t shelf_seen[GROUPS];
+void  shelf_go(int what, int number, uint32_t one);     /* the way there: first the kind, then the shelf */
+int   shelf_film(void);
+int   shelf_first(void);
+int   shelf_pick(int group);
+void  shelf_soon(int group);
 extern int sheet_roll, sheet_frame;     /* 0: the loaded one; the frame to begin with, 0: All */
 extern int photo_roll, photo_frame;
 void  darkroom_go(int roll, uint32_t one);

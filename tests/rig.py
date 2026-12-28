@@ -141,10 +141,11 @@ class R:
     def load(self, film=0, length=0):
         """From taking pictures to a new roll and back. film: how many steps to the right on the shelf; length: steps from 36 on."""
         self.open()
-        if self.page != "shelf":
+        if self.page != "kinds":
             self.press("down", "right", "set")
-        if self.page != "shelf":
-            raise AssertionError("not on the shelf but on " + self.page)
+        if self.page != "kinds":
+            raise AssertionError("not choosing a film but on " + self.page)
+        self.press("set")
         for _ in range(film):
             self.press("next", wait=False)
         self.until("quiet", 20000)

@@ -15,7 +15,7 @@ static int free_is, free_ms;            /* photos that fit into Canon's memory, 
 static int free_most;                   /* the same while there is nothing in it. 0: not known yet */
 static int exposing;                    /* there was less room right after somebody had touched the shutter: a long exposure? */
 static int busy;                        /* photos have been taken that may not be on the card yet */
-static int day, memory;
+static int day, heap, heap_least, heap_open;           /* KB that Canon has left for itself: while Filmback is closed, the least of that, and with the page open */
 
 uint32_t now(void) { return (uint32_t)get_ms_clock(); }
 /* No semaphore is given while the interrupts are off: nobody knows whether Canon's system likes that. */
@@ -32,7 +32,14 @@ void camera_look(void)
     struct tm t;
     LoadCalendarFromRTC(&t);
     day = MAX(t.tm_year - 100, 0) << 9 | (t.tm_mon + 1) << 5 | t.tm_mday;
-    memory = GetFreeMemForMalloc() / 1024;
+    heap_open = GetFreeMemForMalloc() / 1024;
+}
+
+/* Once a second while Filmback is closed. That is how it is when photos are taken: an open page has memory of its own. */
+void camera_heap(void)
+{
+    heap = GetFreeMemForMalloc() / 1024;
+    if (!heap_least || heap < heap_least) heap_least = heap;
 }
 
 static int peace(void) { return exposing ? 35000 : 10000; }
@@ -81,7 +88,7 @@ int cam_number(void)  { return get_shooting_card()->file_number; }
 int cam_room(void)    { return get_free_space_32k(get_shooting_card()) / 32; }
 int cam_battery(void) { return battery_level_bars; }
 int cam_sleeps(void)  { return auto_power_off_time; }
-int cam_memory(void)  { return memory; }
+int cam_memory(void)  { return heap ? heap : heap_open; }
 int cam_today(void)   { return day; }
 
 void cam_names(char *folder, char *letters)
@@ -94,6 +101,7 @@ void cam_names(char *folder, char *letters)
 void cam_about(void)
 {
     say("  %s, firmware %s, Magic Lantern %s", camera_model, firmware_version, build_version);
+    say("  Canon has %d KB free for itself, %d at least so far, %d when the page opened; in its other memory %d KB", heap, heap_least, heap_open, GetFreeMemForAllocateMemory() / 1024);
     say("  last number %d, %d photos fit into Canon's memory, %d when it is empty; image review %d s", file_is, burst_count, free_most, image_review_time);
     module_about();
     screen_about();

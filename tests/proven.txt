@@ -62,6 +62,7 @@ firmware_version                doom   read
 build_version                   core   read
 LoadCalendarFromRTC             mfilm
 GetFreeMemForMalloc             doom
+GetFreeMemForAllocateMemory     core    src/mem.c, choose_allocator(), whenever Magic Lantern asks for memory
 
 # ---- memory that Canon keeps for photos
 shoot_malloc_suite_contig       rec    16 MB + 8 KB in one piece

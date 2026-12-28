@@ -1,6 +1,6 @@
 FILMBACK FOR THE CANON EOS R
 
-A test version: it has never run in a real EOS R, only in a virtual one. It never
+A test version: it has only been tried in one real EOS R, and not for long. It never
 writes to Canon's firmware or settings.
 
 UPDATING? Only do step 3. The camera's switch is on already.

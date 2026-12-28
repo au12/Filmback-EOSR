@@ -65,7 +65,7 @@ def test_open_and_close(t):
     t(s.covered == 1000 and s.mode == 0x68 and s.hold == 1 and s.blocked == 1, "after 0.4 s the page covers the screen", s.d)
     t(r.until("quiet", 20000) is not None, "the page comes to rest")
     s = r.state
-    t(s.page == "shelf" and s.lent == 1 and s.flashes == 0, "a new card: the shelf, and nobody saw Canon's dialog", (s.page, s.flashes))
+    t(s.page == "kinds" and s.lent == 1 and s.flashes == 0, "a new card: the films, and nobody saw Canon's dialog", (s.page, s.flashes))
     r("press trash")
     t((r.until("canons", 500) or 999) < 200, "Trash closes it")
     r("run 1500")
@@ -74,7 +74,7 @@ def test_open_and_close(t):
     r("press trash", "run 60")
     t(r.until("canons", 1000) is None, "it opens again")
     took = r.until("quiet", 20000)
-    t(took is not None and r.state.page == "shelf", "and is there", took)
+    t(took is not None and r.state.page == "kinds", "and is there", took)
     t.say(f"open again: at rest after {took} ms")
 
 
@@ -94,9 +94,9 @@ def test_buttons_while_open(t):
     r = t.R(shot=2)
     r.open()
     was = r.state.reached
-    r("press next", "press prev", "press info", "press info", "press left", "press right", "press bar-left", "press bar-right", "press loupe", "tap 500 300", "slide 700 300 200 300")
+    r("press next", "press prev", "press info", "press info", "press left", "press right", "press bar-left", "press bar-right", "press loupe", "tap 500 300", "slide 700 300 200 300", "until quiet 20000")
     t(r.state.reached == was, "dials, arrows, SET, INFO and fingers stay with Filmback", r.state.reached - was)
-    r("key 85", "key 3d", "key 9d", "key 60", "key b6", "run 60")
+    r("key 85", "key 3d", "key 9d", "key 60", "key b6", "run 300")
     t(r.state.reached == was + 5, "a code that nobody knows is Canon's")
     t(r.state.stage == 2, "and it stays open")
 

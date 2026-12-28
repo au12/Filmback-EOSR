@@ -35,6 +35,7 @@ itself as a program that takes pictures of its pages. `build/vr/vr` is the virtu
 | `app/` | Filmback: rolls, the darkroom, the card, the pages. It asks for everything through `app/sys.h` |
 | `app/pages/` | One file a page |
 | `app/maker.c`, `cache.c` | What the pages ask for, one thing after another, and where it is kept |
+| `app/warm.c` | The first page's pictures, on the card for the next time |
 | `ml/` | The EOS R's side of `app/sys.h`: Magic Lantern and Canon |
 | `films/` | The recipes, a copy of those in [au12/Filmback](https://github.com/au12/Filmback) |
 | `web/` | What this camera brings to the [Film Lab](film-lab.md). `web/cam.c` is the browser's side of `app/sys.h` |
@@ -56,7 +57,8 @@ fit), a line in the table in `app/pages/setup.c`, and the code that looks at it.
 **A page:** a file in `app/pages/` with a `page_def`, and its name in `app/app.h`. `ui_go(&it)` opens
 it. A page is drawn in units of 1024 x 682 with the `d_...` functions, whatever the display has. It
 doesn't wait for anything: `want_photo()` and `want_can()` give the thing or nothing, and the page is
-drawn again when it is there. What may be wanted next goes through `want_soon()`.
+drawn again when it is there. What may be wanted next goes through `want_soon()`. Its `draw` is called more
+than once, and only the parts that have changed are really drawn, so it has to do the same each time.
 
 **Something new of Magic Lantern's or Canon's:** find a program that has called it on a real EOS R, in
 the same way. Then a line in `tests/proven.txt` that says whose, and what it does in `vr/`. If nobody

@@ -30,15 +30,21 @@ If you want to erase the photo, press PLAY first.
 
 ## Load a film
 
+![The kinds of film](screenshots/kinds.png)
+
+*Film* first asks what kind: color negative, slide, black & white, cinema, or other, which is infrared
+and no film at all. The kind you have loaded is chosen already, with a line under its cartridge. The dial
+or up and down go to another one, **SET** opens it.
+
 ![The shelf](screenshots/shelf.png)
 
-*Film* opens the shelf. Your last photo is on the film you look at, and changes with it.
+Then come the films of that kind. Your last photo is on the film you look at, and changes with it.
 
 - **The dial** goes from film to film.
 - **Up and down** say how long the roll is: 12, 24, 36 or 72 frames, or no limit.
 - **INFO** shows your photo on [all of them side by side](screenshots/shelf-all.png).
 - **PLAY** shows it as large as the display.
-- **SET** loads.
+- **SET** loads. **MENU** goes back to the kinds.
 
 If photos have been taken on the roll that is in the camera, loading another film begins a
 new roll. Those photos stay on their film, and wait for you. (On the 5D's Filmback the film

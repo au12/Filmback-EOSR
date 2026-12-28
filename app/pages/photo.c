@@ -102,7 +102,7 @@ static void print_it(uint32_t key)
 {
     roll q; int n;
     if (r.number) { darkroom_go(r.number, key); return; }
-    if (!roll_get(0, &q)) { shelf_for = SHELF_LOAD; ui_go(&shelf); return; }
+    if (!roll_get(0, &q)) { shelf_go(SHELF_LOAD, 0, 0); return; }
     q.from = key - 1; q.to = key; q.length = q.frames = 1;
     if ((n = roll_again(&q, q.file)) != 0) darkroom_go(n, 0);
 }
@@ -116,7 +116,7 @@ static void act(int id)
     case THE_PHOTO: if (close_up) close_up = 0; else bare = !bare; break;
     case MAIN:
         if (!key || close_up) return;
-        if (is_print(key) && !touched) { shelf_for = SHELF_AGAIN; shelf_roll = r.number; shelf_one = key; ui_go(&shelf); }
+        if (is_print(key) && !touched) shelf_go(SHELF_AGAIN, r.number, key);
         else print_it(key);
         break;
     }

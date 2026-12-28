@@ -10,6 +10,7 @@ is on the display, dot for dot. The raws are made from the photos in docs/photos
 GPL-2.0-or-later. Part of Filmback.
 """
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -92,18 +93,38 @@ class Camera(rig.R):
             self("press set")
 
 
+KINDS = ["NEGATIVE", "SLIDE", "BW", "CINE", "other"]
+
+
+def kind(film):
+    """Which row of the kinds it is in: as film_group() in app/films.c."""
+    if film in ("HIE", "AEROCHR", "PLAIN"):
+        return 4
+    with open(os.path.join(ROOT, "films", film + ".FLM")) as f:
+        return 3 if film == "CINE400D" else KINDS.index(re.search(r"^KIND +(\w+)", f.read(), re.M)[1])
+
+
 def way(a, b):
-    """So many films along the shelf from one to the other."""
+    """The keys from one film to another of the same kind."""
     with open(os.path.join(ROOT, "films", "ORDER.TXT")) as f:
-        shelf = [x.strip() for x in f]
-    return shelf.index(b + ".FLM") - shelf.index(a + ".FLM")
+        shelf = [x.split(".")[0] for x in f.read().split()]
+    shelf = [x for x in shelf if kind(x) == kind(b)]
+    n = shelf.index(b) - (shelf.index(a) if a in shelf else 0)
+    return ["next" if n > 0 else "prev"] * abs(n)
 
 
-def load(r, film, shorter=0):
-    """From Home: so many films further along the shelf."""
+def choose(r, a, b):
+    """From the page with the kinds, where a's is chosen, to film b on the shelf."""
+    n = kind(b) - kind(a)
+    r.press(*["next" if n > 0 else "prev"] * abs(n), "set", *way(a, b))
+
+
+def load(r, a, b, shorter=0):
+    """From Home, with film a loaded: loads film b."""
     to(r, 2)
     r.press("set")
-    r.press(*["next" if film > 0 else "prev"] * abs(film), *["down" if shorter > 0 else "up"] * abs(shorter), "set")
+    choose(r, a, b)
+    r.press(*["down" if shorter > 0 else "up"] * abs(shorter), "set")
     r.close()
 
 
@@ -114,8 +135,7 @@ def rolls(only):
     r("press trash", "run 420")
     r.shot("start")
     r.until("quiet", 20000)
-    r.shot("shelf-first")
-    r.press("set")
+    r.press("set", "set")
     settings(r, {1: 1})                 # phone size: this isn't about the prints
     r.close()
     r.take(ROLL[:13])
@@ -132,15 +152,15 @@ def rolls(only):
     r.press("menu")
     to(r, 2)
     r.press("set")
-    r.press(*["next"] * way("GOLD200", "PORTR800"))
+    r.shot("kinds")
+    choose(r, "GOLD200", "PORTR800")
     r.shot("shelf")
     r.press("info")
     r.shot("shelf-all")
-    r.press("info")
-    for _ in range(way("PORTR800", "HP5")):
-        r.press("next")
+    r.press("info", "menu")
+    choose(r, "GOLD200", "HP5")
     r.shot("shelf-bw")
-    r.press("menu")
+    r.press("menu", "menu")
     to(r, 1)
     r.press("set")
     if r.page == "sheet":
@@ -160,7 +180,7 @@ def rolls(only):
     r.shot("developed")
     r.press("menu")
     # two short rolls, one of them not developed yet, and then another film, at night
-    load(r, way("GOLD200", "TRIX400"), 2)
+    load(r, "GOLD200", "TRIX400", 2)
     r.take([ROLL[i] for i in (6, 12, 13, 14, 4, 5, 11, 7, 0, 1, 23, 22)])
     r("run 8000")
     r.open()
@@ -169,11 +189,11 @@ def rolls(only):
     done(t, r, "the second roll")
     r.until("quiet", 20000)
     r.press("menu")
-    load(r, way("TRIX400", "VISION5"))
+    load(r, "TRIX400", "VISION5")
     r.take([ROLL[i] for i in (2, 10, 3, 17, 4, 0, 6)])
     r("run 8000")
     r.open()
-    load(r, way("VISION5", "CINE800T"), -2)
+    load(r, "VISION5", "CINE800T", -2)
     r.take(NIGHT)
     r("run 4000")
     r.open()

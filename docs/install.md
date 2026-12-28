@@ -96,6 +96,9 @@ FILMBACK/FILMS/              their recipes
 FILMBACK/SAMPLE.NEG          a photo for the shelf, until there is one of yours
 ```
 
+Filmback adds files of its own there: your rolls, small copies of your photos so that pages open quickly,
+and its log.
+
 **To try Magic Lantern by itself first,** `sh prepare-card.sh ml /Volumes/EOS_DIGITAL` puts only that on the
 card. The trash button opens its menu then. Later, the command above adds Filmback to the same card.
 
@@ -106,7 +109,7 @@ card. The trash button opens its menu then. Later, the command above adds Filmba
    firmware to `ML/LOGS`. Keep that private. It is Canon's, and can hold your name.
 2. In Canon's menu: *Image quality* to RAW or C-RAW. *Auto power off* to *Disable* and *Display off*
    to the longest time, both under *Power saving*, so that a roll can be developed in one go.
-3. Press the trash button. Filmback opens on the film shelf.
+3. Press the trash button. Filmback opens and asks for a film.
 
 If Magic Lantern's own menu opens instead, switch off and on again: after a start that didn't end
 well it leaves its modules out, once. [More on that](troubleshooting.md#starting).

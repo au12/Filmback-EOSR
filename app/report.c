@@ -70,6 +70,15 @@ void log_save(void)
     if (!file_write(log_file(number), file, (uint32_t)(HEAD + used))) unsaved = 1;
 }
 
+/* ----------------------------------------------------------- the times */
+
+static struct { uint32_t n, all, most; } times_[SPENT];
+static uint32_t moment[MOMENTS];
+
+void spent(int on, uint32_t ms) { times_[on].n++; times_[on].all += ms; times_[on].most = MAX(times_[on].most, ms); }
+void reached(int what) { if (!moment[what]) moment[what] = MAX(now() - ui_since, 1u); }
+void reached_none(void) { memset(moment, 0, sizeof moment); }
+
 /* ----------------------------------------------------------- the report */
 
 static char *page_; static int at, room;
@@ -104,7 +113,7 @@ static void summary(void)
     if (!films) look_here("no films in FILMBACK/FILMS. Copy the FILMBACK folder to the card again");
     else if (!pack.magic) look_here("FILMBACK/FILMS.PAK is missing or from another version: every film has to be made ready in the camera");
     if (jpeg_only) look_here("the last %d photos have no raw. The camera is set to JPEG", jpeg_only);
-    if (memory && memory < 470) look_here("the camera has only %d KB of memory left for itself; other modules of Magic Lantern take it", memory);
+    if (memory && memory < 470) look_here("the camera has only %d KB of memory left for itself. A burst that fills its buffer can end in Err 70. Other modules of Magic Lantern take some of it, if there are any", memory);
     if (!battery) look_here("the battery is empty");
     if (space >= 0 && space < 100) look_here("the card has only %d MB left", space);
     if (lab.result > FB_STOPPED) look_here("the last developing ended with: %s", fb_error(lab.result));
@@ -121,6 +130,14 @@ static void summary(void)
     say("  last developing: %d prints, %d not", lab.prints, lab.failed);
 }
 
+static void speed(void)
+{
+    static const char *const on[SPENT] = { "a small raw unpacked, card included", "of that, waiting for the card", "a photo laid on its film", "a film made ready", "a cartridge", "a page drawn" };
+    int i;
+    say("  this opening, in ms: first page %d, memory %d, kept pictures %d, folders read %d, first page complete %d", (int)moment[AT_PAGE], (int)moment[AT_MEMORY], (int)moment[AT_KEPT], (int)moment[AT_LIST], (int)moment[AT_ALL]);
+    for (i = 0; i < SPENT; i++) if (times_[i].n) say("  %s: %d times, %d ms each, %d at most", on[i], (int)times_[i].n, (int)(times_[i].all / times_[i].n), (int)times_[i].most);
+}
+
 int report_save(void)
 {
     static const char *const is[] = { "", "loaded", "waiting", "developed" };
@@ -131,6 +148,9 @@ int report_save(void)
     say("%s", "");
     say("SUMMARY");
     summary();
+    say("%s", "");
+    say("SPEED");
+    speed();
     say("%s", "");
     say("ROLLS");
     for (i = 0; i < ROLLS; i++) {

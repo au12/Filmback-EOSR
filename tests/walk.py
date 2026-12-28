@@ -43,12 +43,12 @@ def walk(n):
         words = ["open", "wait"]
         photos = [0, 0, 3, 9, 40][n % 5]
         if photos:
-            words += ["set", "wait", "close"] + [f"photo:{raw(dice.randrange(8))}" for _ in range(photos)] + ["open", "wait"]
+            words += ["set", "wait", "set", "wait", "close"] + [f"photo:{raw(dice.randrange(8))}" for _ in range(photos)] + ["open", "wait"]
         for _ in range(150):
             words.append(dice.choice(KEYS))
             if dice.random() < 0.7:
                 words += [f"work:{dice.randrange(1, 9)}"] if dice.random() < 0.4 else ["wait"]
-            words.append("fine")
+            words += ["fine", "same"]
         r = subprocess.run([DESK, card, "1024" if n % 4 else "720", d] + words, capture_output=True, text=True)
         return n, r.returncode, r.stderr[-300:]
 

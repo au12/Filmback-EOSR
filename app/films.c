@@ -57,6 +57,16 @@ int film_find(const char *file)
     return -1;
 }
 
+/* The kinds that the film page is divided into. The recipe says which, but for four films: infrared and
+ * no film at all go with what looks like nothing else, and CineStill's daylight film is cinema film, as the other one is. */
+int film_group(int i)
+{
+    static const uint8_t of[] = { GROUP_NEGATIVE, GROUP_SLIDE, GROUP_BW, GROUP_CINE, GROUP_OTHER };
+    if (film[i].label == CAN_HIE || film[i].label == CAN_AEROCHROME || !compare(film[i].file, "PLAIN.FLM")) return GROUP_OTHER;
+    if (film[i].label == CAN_CINE400) return GROUP_CINE;
+    return film[i].kind < COUNT(of) ? of[film[i].kind] : GROUP_OTHER;
+}
+
 static void pack_open(void)
 {
     pack_head h;

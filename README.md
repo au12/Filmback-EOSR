@@ -13,7 +13,7 @@ Every print is a full-size JPEG, 6720 x 4480, made from the raw.
 <img src="docs/screenshots/darkroom.png" width="49%" alt="The darkroom: a print coming up under the red light">
 </p>
 
-**A test version: nobody has run it in a real EOS R yet.** It has run thousands of times in
+**A test version.** It has been in one real EOS R since 2026-12-28, for a first try, and thousands of times in
 [a virtual one](docs/development.md#the-virtual-eos-r), with the very file that goes on the card.
 Take the card out and you have the EOS R you always had. **[Install it](#install)**, or
 [try it in your browser](#film-lab) first.
@@ -22,7 +22,7 @@ Take the card out and you have the EOS R you always had. **[Install it](#install
 
 - **Rolls.** 12, 24, 36 or 72 frames, or no end. When one is full, the next begins by itself.
 - **Your photo on every film, at once.** Turn the dial and the photo you have just taken is on the
-  next one. INFO shows it on [all of them side by side](docs/screenshots/shelf-all.png).
+  next one. INFO shows it on [all of a kind side by side](docs/screenshots/shelf-all.png).
 - **Develops by itself.** Put the camera down when a roll is full, and
   [it starts](docs/screenshots/full.png). Any button stops it.
 - **[A contact sheet](docs/screenshots/sheet.png).** Every frame small, on its film. Leave some out,
@@ -98,12 +98,13 @@ step finds out which one yours has.
 
 | | |
 |---|---|
-| ![The film shelf: your last photo on Portra 800](docs/screenshots/shelf.png) | ![Your photo on all of them, side by side](docs/screenshots/shelf-all.png) |
-| ![The film shelf, in black and white](docs/screenshots/shelf-bw.png) | ![Another film, at night, and a roll that waits](docs/screenshots/home-night.png) |
-| ![The contact sheet: one frame left out, one lighter](docs/screenshots/sheet.png) | ![One photo](docs/screenshots/photo.png) |
-| ![Canon's own picture, with 14/36 in the corner](docs/screenshots/count.png) | ![The roll is full, and develops in 20 seconds](docs/screenshots/full.png) |
-| ![A roll is done](docs/screenshots/developed.png) | ![The rolls: what has a white border is printed](docs/screenshots/prints.png) |
-| ![A roll of prints](docs/screenshots/roll.png) | ![The settings](docs/screenshots/settings.png) |
+| ![What kind of film?](docs/screenshots/kinds.png) | ![The film shelf: your last photo on Portra 800](docs/screenshots/shelf.png) |
+| ![Your photo on all of that kind, side by side](docs/screenshots/shelf-all.png) | ![The film shelf, in black and white](docs/screenshots/shelf-bw.png) |
+| ![Another film, at night, and a roll that waits](docs/screenshots/home-night.png) | ![The contact sheet: one frame left out, one lighter](docs/screenshots/sheet.png) |
+| ![One photo](docs/screenshots/photo.png) | ![Canon's own picture, with 14/36 in the corner](docs/screenshots/count.png) |
+| ![The roll is full, and develops in 20 seconds](docs/screenshots/full.png) | ![A roll is done](docs/screenshots/developed.png) |
+| ![The rolls: what has a white border is printed](docs/screenshots/prints.png) | ![A roll of prints](docs/screenshots/roll.png) |
+| ![The settings](docs/screenshots/settings.png) | ![Help](docs/screenshots/help.png) |
 
 Taken in the virtual EOS R. That is what is on its display, dot for dot.
 

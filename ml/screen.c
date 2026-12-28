@@ -133,7 +133,7 @@ static int sharp_still(void)            /* is ours still there? */
 /* --------------------------------------------------------------- the page */
 
 uint32_t *screen(int *pitch, int *w, int *h) { *pitch = PITCH; *w = WIDE; *h = HIGH; return layer(); }
-void screen_shown(void) { if (!d_enough) push(); }
+void screen_shown(void) { if (!d_enough) { sharp_at = 0; shown_ms = (int)now(); push(); } }
 
 uint32_t screen_needs(void) { return fine_ ? PAGE_W * PAGE_H * 4 : WIDE * HIGH * 4; }
 
@@ -164,21 +164,22 @@ static void smaller(int from, int to)
     }
 }
 
-void show(int from, int to)
+void show(int x0, int y0, int x1, int y1)
 {
     int y;
-    if (d_enough) return;
-    if (drawn_on && page.w == PAGE_W) smaller(MAX(from * HIGH / PAGE_H - 1, 0), MIN((to * HIGH + PAGE_H - 1) / PAGE_H + 1, HIGH));
-    else if (drawn_on) for (y = from; y < to && go_on(y); y++) fb_copy_arm(layer() + y * PITCH, drawn_on + y * WIDE, WIDE * 4);
-    if (d_enough) return;
-    sharp_at = 0; shown_ms = (int)now();
-    push();
+    if (d_enough || !drawn_on) return;
+    if (page.w == PAGE_W) { smaller(MAX(y0 * HIGH / PAGE_H - 1, 0), MIN((y1 * HIGH + PAGE_H - 1) / PAGE_H + 1, HIGH)); return; }
+    x0 &= ~7; x1 = (x1 + 7) & ~7;       /* 32 bytes at a time */
+    for (y = y0; y < y1 && go_on(y); y++) fb_copy_arm(layer() + y * PITCH + x0, drawn_on + y * WIDE + x0, (uint32_t)(x1 - x0) * 4);
 }
 
 void screen_begin(void)
 {
+    int x, y;
     fine_ = st.set.sharp && learned >= 0; sharp_at = 0; shown_ms = (int)now();
     screen_canvas(NULL);
+    for (y = 0; y < HIGH; y++) { uint32_t *o = layer() + y * PITCH; for (x = 0; x < WIDE; x++) o[x] = 0xFF000000u; }     /* the press has been heard */
+    push();
 }
 
 void screen_again(void) { ui_all(); sharp_at = 0; }
@@ -188,7 +189,7 @@ void screen_round(void)
     if (!drawn_on || !fine_ || (int)now() - shown_ms < 100 || !display_is_on()) return;
     if (!learned) {
         sharp_learn();
-        if (learned < 0) { fine_ = 0; screen_canvas(drawn_on); ui_all(); } else show(0, page.h);
+        if (learned < 0) { fine_ = 0; screen_canvas(drawn_on); ui_all(); } else { show(0, 0, page.w, page.h); screen_shown(); }
         return;
     }
     if (sharp_still()) return;

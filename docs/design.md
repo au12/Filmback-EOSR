@@ -15,9 +15,19 @@ nobody has to have the same argument again. Adam can change any of it.
 | One filled button on a page, in the film's color. It is what SET does | Nobody has to learn which button does what. It moves with the dial |
 | Photos in color on their film, from the raw, not the camera's little JPEG | They show what the print will be. It costs less than a second a photo, once |
 | The shelf is one page: your photo, the film's name, the length, *Load* | On the 5D it is three steps. You choose a film by looking at it, not by reading about it |
-| All films side by side, with INFO | The question at the shelf is "which one?", and that answers it |
+| First the kind of film, then only those on the shelf | Adam's wish, after a day with it in his camera: 35 cartridges in a row are too many. A film's kind is what somebody knows before anything else. Empty kinds don't show, and with one kind only there is no such page |
+| All films of a kind side by side, with INFO | The question at the shelf is "which one?", and that answers it |
 | No sound, no fades | They cost time, and the shutter has to win at any moment |
 | Drawn for 1024 x 682, shown in 720 x 480 for now | What the display could do has never been tried from here. It is behind a switch, and when it works on a real one, every page is sharp at once |
+
+## What makes it quick
+
+| Decided | Because |
+|---|---|
+| Only what has changed is drawn. A page is gone through once to note what is where, then once more for the parts that differ | Adam's camera felt slow: each press, and each photo that came up, drew all of the page. The pages are still written as if they were drawn whole, and a test compares the two after every press |
+| The first page's pictures are kept on the card, in `HOME.DAT` | They are what it mostly shows again, and all memory goes back to Canon in between. Nothing depends on that file |
+| A soft photo first, the sharp one when it is there | Unpacking takes most of a second. The small photos for the contact sheet are there already |
+| A raw is unpacked once, for every size that is wanted, and the last photo larger than that | Unpacking is what takes the time, not making one more size of it |
 
 ## What the hands do
 

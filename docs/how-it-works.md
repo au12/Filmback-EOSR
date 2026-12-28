@@ -12,8 +12,8 @@ why the camera is as fast as ever, and why a roll can't get out of step with the
 A CR3 holds the photo twice: all of it, and once more with 1620 x 1080 dots, each put together from
 about seventeen of the sensor's. That small one is unpacked in less than a second and kept in memory as a
 *negative*: the light, before any film. Laying a film over it is a matter of looking up its colors, a few
-hundredths of a second. So the shelf shows *your* photo on each film as you go along, and on all of them
-side by side.
+hundredths of a second. So the shelf shows *your* photo on each film as you go along, and on all of that
+kind side by side.
 
 It goes through the same tables as the print, so it has the same colors, the same brightness and the
 same glow round the lights.

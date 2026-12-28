@@ -168,9 +168,7 @@ static void act(int id)
     case OUT: if (key) mark_set(key, mark_ev(key), !mark_out(key), 0); break;
     case PRINT: if (key) darkroom_go(r.number, key); break;
     case OTHER:
-        shelf_roll = r.number; shelf_one = all ? 0 : key;
-        shelf_for = r.is == ROLL_DONE || !all ? SHELF_AGAIN : SHELF_CHANGE;
-        ui_go(&shelf);
+        shelf_go(r.is == ROLL_DONE || !all ? SHELF_AGAIN : SHELF_CHANGE, r.number, all ? 0 : key);
         break;
     case THE_END: { const roll was = r; roll_end(); roll_load(was.file, was.length); ui_only(&home); } break;
     case DELETE_: asking = 1; ui_at = NO; break;
