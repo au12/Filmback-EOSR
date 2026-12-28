@@ -2,6 +2,7 @@
 # prepare-card.sh - puts Filmback on a memory card for the EOS R, on a Mac or on Linux.
 #
 #   sh prepare-card.sh /Volumes/EOS_DIGITAL           Filmback, and the Magic Lantern it runs on
+#   sh prepare-card.sh ml /Volumes/EOS_DIGITAL        only that Magic Lantern, to try it by itself first
 #
 # Once for each camera, with a card of 32 GB or less, freshly formatted in the camera:
 #
@@ -69,9 +70,11 @@ mark() {
 # for the tests: only the sectors, in a file
 if [ "${1:-}" = --sectors ]; then mark "$2" "$3" "$4"; exit 0; fi
 
-usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+ALONE=0
 case ${1:-} in
 check|on|off|read) [ $# = 2 ] || usage; WHAT=$1; CARD=${2%/} ;;
+ml) [ $# = 2 ] || usage; WHAT=start; ALONE=1; CARD=${2%/} ;;
 "" | -*) usage ;;
 *) [ $# = 1 ] || usage; WHAT=start; CARD=${1%/} ;;
 esac
@@ -124,9 +127,15 @@ mark "$([ "$WHAT" = start ] && echo start || echo script)" "$T/old" "$T/new"
 export COPYFILE_DISABLE=1               # no ._ files from a Mac
 if [ "$WHAT" = start ]; then
     NEW=$HERE/card
-    [ -f "$NEW/autoexec.bin" ] && [ -f "$NEW/ML/modules/filmback.mo" ] && [ -f "$NEW/FILMBACK/FILMS.PAK" ] || die "the folder \"card\" has to lie beside this script, as it was in the zip"
-    [ -f "$HERE/films-known.txt" ] || die "films-known.txt has to lie beside this script, as it was in the zip"
-    (cd "$NEW" && find . -type f ! -name '.*') > "$T/list"
+    [ -f "$NEW/autoexec.bin" ] || die "the folder \"card\" has to lie beside this script, as it was in the zip"
+    if [ $ALONE = 0 ]; then
+        [ -f "$NEW/ML/modules/filmback.mo" ] && [ -f "$NEW/FILMBACK/FILMS.PAK" ] || die "Filmback is not in the folder \"card\" beside this script. Use the script from Filmback's zip"
+        [ -f "$HERE/films-known.txt" ] || die "films-known.txt has to lie beside this script, as it was in the zip"
+    fi
+    if [ $ALONE = 1 ]; then
+        [ ! -e "$CARD/ML/modules/filmback.mo" ] || die "Filmback is on this card. To try Magic Lantern by itself, format the card in the camera first"
+        (cd "$NEW" && find autoexec.bin ML -type f ! -name '.*' ! -name 'filmback.*' | sed 's|^|./|') > "$T/list"
+    else (cd "$NEW" && find . -type f ! -name '.*') > "$T/list"; fi
     need=$(du -sk "$NEW" | awk '{ print $1 + 1024 }'); free=$(df -Pk "$CARD" | awk 'NR == 2 { print $4 }')
     [ "$free" -gt "$need" ] || die "the card is full. It needs $((need / 1024)) MB"
     for f in "$CARD"/ML/SETTINGS/*.en "$CARD"/ML/SETTINGS/*.EN; do

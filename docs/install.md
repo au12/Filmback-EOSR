@@ -96,6 +96,9 @@ FILMBACK/FILMS/              their recipes
 FILMBACK/SAMPLE.NEG          a photo for the shelf, until there is one of yours
 ```
 
+**To try Magic Lantern by itself first,** `sh prepare-card.sh ml /Volumes/EOS_DIGITAL` puts only that on the
+card. The trash button opens its menu then. Later, the command above adds Filmback to the same card.
+
 ## 4. The first start
 
 1. Card in, full battery, switch on. **Leave the camera alone for two minutes,** and don't switch

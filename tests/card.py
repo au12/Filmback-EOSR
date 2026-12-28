@@ -105,6 +105,26 @@ def one(kind, shell, system):
         else:
             check(rc == 1 and "32 GB" in said and c.head() == old and not os.path.exists(c.files + "/extend.m"), "no script on exFAT", said)
 
+        # Magic Lantern by itself, and Filmback added to it later
+        with tempfile.TemporaryDirectory() as at2:
+            m = Card(at2, kind, shell, system)
+            rc, said = m.run("ml", m.files)
+            here = sorted(os.path.relpath(os.path.join(d, f), m.files) for d, _, fs in os.walk(m.files) for f in fs)
+            check(rc == 0 and here == ["DCIM/100EOS_R/IMG_0001.CR3", "ML/fonts/a font.rbf", "ML/modules/R_180.sym", "ML/modules/doom.hid", "autoexec.bin"], "Magic Lantern alone", said + str(here))
+            check(b"BOOTDISK" in m.head() and b"EOS_DEVELOP" in m.head(), "marked for Magic Lantern alone")
+            rc, said = m.run(m.files)
+            check(rc == 0 and "marked already" in said and subprocess.run(["diff", "-r", m.kit + "/card", m.files], capture_output=True, text=True, check=False).stdout == f"Only in {m.files}: DCIM\n", "Filmback added to it", said)
+            rc, said = m.run("ml", m.files)
+            check(rc == 1 and "Filmback is on this card" in said, "Magic Lantern alone needs a card without Filmback", said)
+            os.remove(m.kit + "/films-known.txt")
+            shutil.rmtree(m.kit + "/card/FILMBACK")
+            os.remove(m.kit + "/card/ML/modules/filmback.mo")
+            os.remove(m.files + "/ML/modules/filmback.mo")
+            rc, said = m.run(m.files)
+            check(rc == 1 and "from Filmback's zip" in said, "a zip without Filmback says so", said)
+            rc, said = m.run("ml", m.files)
+            check(rc == 0, "Magic Lantern from a zip without Filmback", said)
+
         # Filmback
         rc, said = c.run(c.files + "/")
         new = c.head()
