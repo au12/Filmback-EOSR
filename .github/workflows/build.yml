@@ -9,6 +9,11 @@ on:
     branches: [main]
     paths: ['VERSION', 'CHANGELOG.md']
   workflow_dispatch:
+    inputs:
+      skip_tests:
+        description: Publish without the tests. Only for a version that is known to work
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -71,7 +76,8 @@ jobs:
           make -C /tmp/ml/platform/R.180 -j4 ARM_BINPATH=/tmp/gcc/bin > /tmp/ml.log 2>&1 || { tail -50 /tmp/ml.log; exit 1; }
           make -C /tmp/ml/platform/R.180 ARM_BINPATH=/tmp/gcc/bin build/magiclantern.zip >> /tmp/ml.log 2>&1 || { tail -50 /tmp/ml.log; exit 1; }
       - run: make -j4 vr host card raws ML=/tmp/ml PY=/usr/bin/python3
-      - run: make -j4 test ML=/tmp/ml PY=/usr/bin/python3
+      - if: ${{ !inputs.skip_tests }}
+        run: make -j4 test ML=/tmp/ml PY=/usr/bin/python3
       - name: Are the films the newest?
         run: v="$(python3 tools/films.py newer || true)"; [ -z "$v" ] || echo "::warning::Filmback $v has newer films. Start the workflow New films first if this release should have them."
       - run: make zip ML=/tmp/ml PY=/usr/bin/python3
