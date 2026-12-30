@@ -26,7 +26,7 @@ Without the mark, a card is an ordinary card and the camera an ordinary EOS R.
 
 If Magic Lantern already starts on your R, the switch is on: go to step 3.
 
-Download the zip and unzip it. Then open a terminal in the unzipped folder. In the commands
+Download the zip from the [newest release](https://github.com/au12/Filmback-EOSR/releases) and unzip it. Then open a terminal in the unzipped folder. In the commands
 below, `/Volumes/EOS_DIGITAL` is where a Mac shows the card. If yours has another name in the
 Finder, use that one.
 
@@ -94,6 +94,7 @@ ML/                          its files, with ML/modules/filmback.mo
 FILMBACK/FILMS.PAK           the films, made ready
 FILMBACK/FILMS/              their recipes
 FILMBACK/SAMPLE.NEG          a photo for the shelf, until there is one of yours
+FILMBACK/VERSION.TXT         which Filmback this is, for programs on a computer or a phone
 ```
 
 Filmback adds files of its own there: your rolls, small copies of your photos so that pages open quickly,
@@ -114,8 +115,8 @@ card. The trash button opens its menu then. Later, the command above adds Filmba
 If Magic Lantern's own menu opens instead, switch off and on again: after a start that didn't end
 well it leaves its modules out, once. [More on that](troubleshooting.md#starting).
 
-[Using it](using.md) has the rest. **As long as this is a test version, please go through
-[the first-run list](first-run.md)** before you trust it with photos that matter.
+[Using it](using.md) has the rest. [The first-run list](first-run.md)
+tries everything once, a good way to get to know it.
 
 ## Updating
 

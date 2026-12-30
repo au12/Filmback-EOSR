@@ -1,6 +1,6 @@
 # The first-run list
 
-Filmback has only been tried in one real EOS R, and not for long. This list tries everything once, from what can hardly go
+Filmback works on a real EOS R, but not everything in it has been tried there. This list tries everything once, from what can hardly go
 wrong to what is most likely to. **Stop at the first thing that looks wrong,** and
 [send the report](#what-helps-afterwards). One line of this list tells more than a week in the
 virtual camera.

@@ -133,4 +133,10 @@ All of them side by side take about fifteen minutes on four cores.
 
 A release is a commit on `main` that changes `VERSION` and gives the version's section in `CHANGELOG.md` its
 date: `## v0.1.0 — 2027-01-05`. Without a date there, nothing is published. The workflow builds Magic Lantern
-from the commit in `ml/CORE`, runs the tests, builds the zip, and makes the tag and the release.
+from the commit in `ml/CORE`, runs the tests, builds the zip, looks into it, and makes the tag and the
+release. It is the same in every repository of Filmback.
+
+The zip is all that a card needs, Magic Lantern too. `card/` in it goes on the card as it is, and
+`card/FILMBACK/VERSION.TXT` says which camera and which version it is for, so that other programs know it
+whatever the file is called. `tools/release.py` writes that and checks the zip. It comes from
+[au12/Filmback](https://github.com/au12/Filmback), like `tools/films.py`: change it there.

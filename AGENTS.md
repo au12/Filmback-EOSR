@@ -86,8 +86,9 @@ Filmback. Write it down in `docs/eos-r.md`, with who saw it.
 ## Releases
 
 A commit on `main` that changes `VERSION` and gives the version's section in `CHANGELOG.md` a date. CI builds
-Magic Lantern from the commit in `ml/CORE`, tests, builds the zip, and makes the tag and the release. **The
-first one waits for Adam's word,** after it has run in his EOS R. 0.x are marked as test versions.
+Magic Lantern from the commit in `ml/CORE`, tests, builds the zip, checks it with `tools/release.py`, and makes
+the tag and the release. Every release is a full one, never a prerelease, whatever its number: Adam's word,
+2026-12-30.
 
 In the changelog, keep each paragraph and each bullet on one line. GitHub shows every line break in the notes
 of a release.
@@ -98,5 +99,4 @@ of a release.
   the 5D.
 - Whether a roll that is developed at 14 of 36 goes on (now) or ends.
 - Whether full rolls develop by themselves from the start (now), once it is known if his camera stays awake.
-- When the first release goes out.
 - The rest is in `ROADMAP.md`.
