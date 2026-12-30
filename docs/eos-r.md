@@ -4,8 +4,8 @@ What Filmback relies on, and who found it out. All of it is about firmware 1.8.0
 from [riz's Magic Lantern for the EOS R](https://github.com/rizmarino/magiclantern-eosr) and
 [port of M-Film](https://github.com/rizmarino/mfilm-canon-film-simulation-eosr), read in their source and in
 the logs their author published from a real camera. Filmback itself has been in
-one since 2026-12-28, Adam's: it opens and works beside Magic Lantern without a freeze that Adam noticed, but the pages came
-up slowly. What was done about that: [design.md](design.md#what-makes-it-quick). How long things take in there isn't measured yet;
+one since 2026-12-28, Adam's. It works great there, Adam said on 2026-12-30: no freeze so far, but the pages of the
+first build came up slowly. What was done about that: [design.md](design.md#what-makes-it-quick). How long things take in there isn't measured yet;
 the report says it now, under SPEED.
 
 ## The machine

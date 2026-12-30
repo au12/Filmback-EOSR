@@ -13,8 +13,8 @@ Every print is a full-size JPEG, 6720 x 4480, made from the raw.
 <img src="docs/screenshots/darkroom.png" width="49%" alt="The darkroom: a print coming up under the red light">
 </p>
 
-**A test version.** It has been in one real EOS R since 2026-12-28, for a first try, and thousands of times in
-[a virtual one](docs/development.md#the-virtual-eos-r), with the very file that goes on the card.
+**It works great on a real EOS R.** It never writes to Canon's firmware or settings. Filmback is young, so
+if something looks odd on yours, [say so](https://github.com/au12/Filmback-EOSR/issues).
 Take the card out and you have the EOS R you always had. **[Install it](#install)**, or
 [try it in your browser](#film-lab) first.
 
@@ -73,7 +73,8 @@ your computer.
 You need an EOS R with firmware 1.8.0, build 7.3.9. There are two builds with that number; the first
 step finds out which one yours has.
 
-1. Get the zip. There is no public release yet: Filmback has to run on a real camera first.
+1. Download the zip from the [releases](https://github.com/au12/Filmback-EOSR/releases). The
+   [first-run list](docs/first-run.md) is a good way to get to know it.
 2. Once per camera, turn on its start-up switch. Canon built it in.
 3. `sh prepare-card.sh /Volumes/EOS_DIGITAL` puts Filmback on a memory card, with
    [Magic Lantern](https://github.com/rizmarino/magiclantern-eosr), which it runs on.

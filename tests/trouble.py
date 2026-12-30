@@ -14,7 +14,7 @@ from rolls import develop, loaded, prints_are_right, raws_are_untouched, tap, AL
 
 LONG = bool(os.environ.get("LONG"))
 STEP = 1 if LONG else 7
-OURS = {"FILMS", "FILMS.PAK", "SAMPLE.NEG", "HOME.DAT", "FILMS.IDX", "STATE1.DAT", "STATE2.DAT", "MARKS1.DAT", "MARKS2.DAT", "PROOFS", "LOG1.TXT", "LOG2.TXT", "LOGOLD.TXT", "REPORT.TXT"}
+OURS = {"VERSION.TXT", "FILMS", "FILMS.PAK", "SAMPLE.NEG", "HOME.DAT", "FILMS.IDX", "STATE1.DAT", "STATE2.DAT", "MARKS1.DAT", "MARKS2.DAT", "PROOFS", "LOG1.TXT", "LOG2.TXT", "LOGOLD.TXT", "REPORT.TXT"}
 
 
 def copies(t, r, first, last, step, commands, what, check):
