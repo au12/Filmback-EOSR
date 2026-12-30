@@ -89,7 +89,8 @@ Filmback. Write it down in `docs/eos-r.md`, with who saw it.
 
 A commit on `main` that changes `VERSION` and gives the version's section in `CHANGELOG.md` a date. CI builds
 Magic Lantern from the commit in `ml/CORE`, tests, builds the zip, and makes the tag and the release. **The
-first one waits for Adam's word,** after it has run in his EOS R. 0.x are marked as test versions.
+first one waits for Adam's word,** after it has run in his EOS R. Every release is a
+full release, 0.x as well, never a prerelease.
 
 In the changelog, keep each paragraph and each bullet on one line. GitHub shows every line break in the notes
 of a release.
