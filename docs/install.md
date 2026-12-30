@@ -115,8 +115,8 @@ card. The trash button opens its menu then. Later, the command above adds Filmba
 If Magic Lantern's own menu opens instead, switch off and on again: after a start that didn't end
 well it leaves its modules out, once. [More on that](troubleshooting.md#starting).
 
-[Using it](using.md) has the rest. **As long as this is a test version, please go through
-[the first-run list](first-run.md)** before you trust it with photos that matter.
+[Using it](using.md) has the rest. [The first-run list](first-run.md)
+tries everything once, a good way to get to know it.
 
 ## Updating
 

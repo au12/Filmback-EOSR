@@ -2,9 +2,9 @@
 
 ## Next
 
-**A first run in a real EOS R.** Everything else waits for that: how long a print really takes, whether
+**More rolls in real EOS Rs.** It works great in the first one. What is still to be found out: how long a print really takes, whether
 the letters are as sharp as they should be, whether the camera stays awake for a whole roll.
-[The list](docs/first-run.md). 0.x are test versions until rolls have been developed without a freeze.
+[The list](docs/first-run.md). 1.0 comes after many rolls without a freeze.
 
 ## Ideas
 

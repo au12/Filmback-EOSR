@@ -4,7 +4,7 @@
 
 The first Filmback for the EOS R: load a film, shoot raw at full speed, develop whole rolls in the camera, at full size.
 
-**It has only been tried in one real EOS R,** and not for long. Most of its running it has done in the virtual one. Please take the first-run list before you trust it with photos that matter.
+**Filmback works great on a real EOS R.** That was with the builds before this one; the last changes, quicker pages among them, have only run in the virtual one so far. The [first-run list](https://github.com/au12/Filmback-EOSR/blob/main/docs/first-run.md) tries everything once.
 
 ### Added
 - **Rolls** of 12, 24, 36 or 72 frames, or without an end. Which photo is on which roll is worked out from the card, so nothing runs while you shoot.

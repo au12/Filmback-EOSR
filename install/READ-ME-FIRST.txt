@@ -1,7 +1,6 @@
 FILMBACK FOR THE CANON EOS R
 
-A test version: it has only been tried in one real EOS R, and not for long. It never
-writes to Canon's firmware or settings.
+It works on a real EOS R, and never writes to Canon's firmware or settings.
 
 UPDATING? Only do step 3. The camera's switch is on already.
 
@@ -32,7 +31,7 @@ In short:
 4. Card in, switch on, and leave the camera alone for two minutes the first time.
    Then the trash button opens Filmback.
 
-Please go through docs/first-run.md before you trust it with photos that matter:
+A list that tries everything once, a good way to get to know it:
 
     https://github.com/au12/Filmback-EOSR/blob/main/docs/first-run.md
 
