@@ -3,7 +3,7 @@
 Load a film. Take photos. Develop the roll. That's all there is to it; the rest of
 this page is detail.
 
-## The keys
+## Buttons
 
 | | In Filmback |
 |---|---|

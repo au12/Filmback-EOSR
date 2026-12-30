@@ -2,6 +2,8 @@
 
 Read `docs/development.md` first: what is where, how to build, how to test. Then
 `docs/design.md`: why the pages are as they are, so that nobody argues it again.
+How every Filmback looks, feels and works is in [the standard](https://github.com/au12/Filmback/blob/main/docs/standard.md);
+what is here wins for this camera.
 
 **The goal:** the EOS R as a film camera. Shoot raw at full speed, develop whole
 rolls in the camera, at full size. Speed and dependability come before everything

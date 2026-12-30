@@ -83,19 +83,25 @@ step finds out which one yours has.
 [Each step in detail](docs/install.md) · [The first-run list](docs/first-run.md) ·
 [Getting rid of it](docs/install.md#getting-rid-of-it)
 
+## Speed
+
+About 28 seconds for a full-size print and 17 minutes for a roll of 36, twice that for C-RAW, and
+5 seconds a frame at phone size. **Counted in the virtual EOS R, not measured in a real one.** Photos
+come first at any time: a touch of the shutter button, and developing waits.
+
+[How it works](docs/how-it-works.md)
+
 ## Limits
 
 - Only the EOS R, only that firmware. Not the RP, the R5 or the R6.
 - It develops raws. With *Image quality* on JPEG only there is nothing to develop.
-- **The times are counted, not measured:** about 28 seconds for a full-size print, 17 minutes for a
-  roll of 36, twice that for C-RAW, and 5 seconds a frame at phone size.
-- The camera has to stay awake for that long. *Auto power off* on *Disable* does it.
+- The camera has to stay awake while it develops. *Auto power off* on *Disable* does it.
 - Canon's playback shows the raws, not the prints. Filmback shows both.
 - Formatting a card in the camera removes Filmback from it.
 - The films are as close as tables and scans can bring them. Nobody has compared them with a real
   roll of the same scene.
 
-## The pages
+## The screens
 
 | | |
 |---|---|
@@ -126,8 +132,8 @@ Taken in the virtual EOS R. That is what is on its display, dot for dot.
 | [Development](docs/development.md) | building, tests, the virtual EOS R |
 | [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) | |
 
-Its sister is [Filmback for the first EOS 5D](https://github.com/au12/Filmback-5DC), with the same
-films and the same idea of a roll.
+Filmback is there for [other cameras](https://github.com/au12/Filmback#readme) too, with the same films
+and the same idea of a roll.
 
 ## Thanks
 
