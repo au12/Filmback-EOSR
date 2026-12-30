@@ -59,7 +59,10 @@ $(B)/mkcr3: tools/mkcr3.c | $(B)/obj/
 
 # ---- what goes into FILMBACK on the card
 FILMS   := $(wildcard films/*.FLM) films/ORDER.TXT
-card: $(B)/card/FILMBACK/FILMS.PAK $(B)/card/FILMBACK/SAMPLE.NEG
+card: $(B)/card/FILMBACK/FILMS.PAK $(B)/card/FILMBACK/SAMPLE.NEG $(B)/card/FILMBACK/VERSION.TXT
+# for the card programs on a phone or a computer; the camera doesn't read it
+$(B)/card/FILMBACK/VERSION.TXT: FORCE $(B)/card/FILMBACK/FILMS.PAK
+	$(PY) tools/release.py about Filmback-EOSR R 1.8.0 "$(shell sed -n 3p ml/CORE) $(shell sed -n 2p ml/CORE)" > $@
 $(B)/card/FILMBACK/FILMS.PAK: $(B)/mkpack $(FILMS)
 	@rm -rf $(B)/card/FILMBACK/FILMS; mkdir -p $(B)/card/FILMBACK/FILMS $(B)/card/DCIM
 	cp $(FILMS) $(B)/card/FILMBACK/FILMS/
@@ -145,6 +148,7 @@ zip: card camera
 	cp films/SHIPPED.TXT $(B)/$(NAME)/films-known.txt
 	chmod +x $(B)/$(NAME)/prepare-card.sh
 	cd $(B) && find $(NAME) -type f | sort | zip -q -X $(NAME).zip -@
+	$(PY) tools/release.py check $(B)/$(NAME).zip
 	@echo "$(B)/$(NAME).zip"
 
 # ---- the tests. Each part stands for itself: make -j4 test

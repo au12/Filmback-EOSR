@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.1.0 — not released yet
+## v0.1.0 — 2026-12-30
 
 The first Filmback for the EOS R: load a film, shoot raw at full speed, develop whole rolls in the camera, at full size.
 
@@ -18,4 +18,5 @@ The first Filmback for the EOS R: load a film, shoot raw at full speed, develop 
 - **The prints:** every roll, what is printed and what waits; print it again on another film; make room on the card.
 - **Buttons, dials and touch,** each enough for everything.
 - **Film Lab:** a web page that develops EOS R raws with the camera's own engine, makes films, and has the camera itself in it to try.
+- **The card says which Filmback is on it,** in `FILMBACK/VERSION.TXT`. That is for programs that look at the card, such as [Magic Lantern Mobile](https://github.com/au12/Magic-Lantern-Mobile). The camera doesn't read it.
 - **A card script** for Mac and Linux that finds out the firmware, turns the start-up switch on and off, prepares cards and reads the report. A film that you have changed stays as you made it.

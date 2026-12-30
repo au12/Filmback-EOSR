@@ -73,7 +73,8 @@ your computer.
 You need an EOS R with firmware 1.8.0, build 7.3.9. There are two builds with that number; the first
 step finds out which one yours has.
 
-1. Get the zip. There is no public release yet: Filmback has to run on a real camera first.
+1. Download the zip from the [releases](https://github.com/au12/Filmback-EOSR/releases). It is a test
+   version: please go through [the first-run list](docs/first-run.md) with it.
 2. Once per camera, turn on its start-up switch. Canon built it in.
 3. `sh prepare-card.sh /Volumes/EOS_DIGITAL` puts Filmback on a memory card, with
    [Magic Lantern](https://github.com/rizmarino/magiclantern-eosr), which it runs on.
