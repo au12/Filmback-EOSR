@@ -131,6 +131,7 @@ int   roll_get(int number, roll *out);  /* a copy. 0: the loaded one. Returns 0 
 void  roll_put(const roll *r);          /* the copy, changed              */
 int   roll_add(roll *r);                /* gives it a number. 0: the list is full of unfinished rolls */
 int   rolls_that_are(int is);           /* how many                       */
+int   roll_older(const roll *r, uint32_t key);        /* how many older ones have this photo too */
 
 /* ---- marks.c */
 #define EV_MOST 6                       /* thirds of a stop, either way   */

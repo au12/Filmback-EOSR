@@ -85,6 +85,19 @@ void roll_put(const roll *r)
     changed();
 }
 
+/* How many older rolls have this photo as well: it is printed on another film then. */
+int roll_older(const roll *r, uint32_t key)
+{
+    int i, n = 0, mine = 0; const unsigned was = lock();
+    for (i = 0; i < ROLLS; i++) {       /* newest first */
+        if (!st.r[i].number) continue;
+        if (st.r[i].number == r->number) mine = 1;
+        else if (mine && key > st.r[i].from && (st.r[i].is == ROLL_LOADED || key <= st.r[i].to)) n++;
+    }
+    unlock(was);
+    return n;
+}
+
 /* Is there a place for another one? Only finished rolls may be forgotten. */
 static int place(void)
 {
