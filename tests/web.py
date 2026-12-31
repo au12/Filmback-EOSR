@@ -73,7 +73,7 @@ prints = sorted(os.listdir(out))
 check(r.returncode == 0 and len(prints) == 3, "the camera on the page develops a roll", r.stdout + r.stderr[-600:])
 for name, i in zip(prints, range(3)):
     want = os.path.join(BUILD, "web.jpg")
-    subprocess.run([FBDEV, own, raw(i), want, "--seed", str(1000000 + int(name[4:8]))], check=True, capture_output=True)
+    subprocess.run([FBDEV, own, raw(i), want, "--seed", str(1000000 + int(name[-8:-4]))], check=True, capture_output=True)
     check(scan(open(os.path.join(out, name), "rb").read()) == scan(open(want, "rb").read()), f"{name}: as the camera makes it, dot for dot")
 
 # and what lies beside the engine

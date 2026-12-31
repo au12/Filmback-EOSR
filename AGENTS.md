@@ -65,6 +65,8 @@ anything about the R's insides.
 - The films are the 5D's, the same files. Their real names, and cartridges that are honest replicas of
   the real ones as a bow to them; the letters are our own (Barlow), never a copy of a logo or a
   scan. The built-in Tri-X 400 is Adam's own recipe. Don't match it anew without asking.
+- A print in a roll's folder is called `FB_0042.JPG`, on a second film `FB2_0042.JPG`: never like the camera's own
+  JPEG. Beside its raw it has the raw's name, or Canon wouldn't know that they belong together. Adam asked for it.
 - A film's file name has eight letters at most before the dot.
 - A setting takes its byte from `spare`, so that old state files still fit.
 - Grain is random, comes last, and every photo has its own. Hot pixels and color noise go before the

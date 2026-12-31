@@ -1,5 +1,10 @@
 # Changelog
 
+## Not released yet
+
+### Changed
+- **Prints have names of their own.** `IMG_0042` becomes `FB_0042.JPG` in the roll's folder, and `FB2_0042.JPG` when you print it again on another film. Before, a print had the same name as the camera's own JPEG, and one of them could get lost when you copied both to a phone or a computer. Prints that are on your card keep their names. With *Prints go* on *Beside the raws* nothing changes: there Canon tells by the name that the two belong together.
+
 ## v0.1.0 — 2026-12-30
 
 The first Filmback for the EOS R: load a film, shoot raw at full speed, develop whole rolls in the camera, at full size.

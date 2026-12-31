@@ -136,8 +136,9 @@ with *Auto power off* disabled the camera stays on.
 ## The prints
 
 They are ordinary JPEGs in `DCIM/ROLL0001`, `DCIM/ROLL0002` and so on, with the same numbers as
-the raws: `IMG_0042.CR3` becomes `IMG_0042.JPG`. The shooting data is in them, and the film, the
-roll and the frame in the description.
+the raws: `IMG_0042.CR3` becomes `FB_0042.JPG`. On a second film it is `FB2_0042.JPG`, so you can
+copy everything into one folder, the camera's own JPEGs too. The shooting data is in them, and the
+film, the roll and the frame in the description.
 
 ![All rolls](screenshots/prints.png)
 

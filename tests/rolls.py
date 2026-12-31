@@ -28,10 +28,11 @@ def reference(raw, film, name, roll, frame, number, more=(), folder=100):
         return open(out, "rb").read()
 
 
-def prints_are_right(t, card, what, raws, film="GOLD200.FLM", name="Gold 200", roll=1, first=1, more=(), ev=None, frame=1, thumbs=True):
-    """raws: which raw each frame is; None: there must be no print. thumbs=False: one without its thumbnail is all right."""
+def prints_are_right(t, card, what, raws, film="GOLD200.FLM", name="Gold 200", roll=1, first=1, more=(), ev=None, frame=1, thumbs=True, called="FB_"):
+    """raws: which raw each frame is; None: there must be no print. thumbs=False: one without its thumbnail is all right.
+    called: what stands before the number in a print's name."""
     for i, raw in enumerate(raws):
-        path = f"DCIM/ROLL{roll:04d}/IMG_{first + i:04d}.JPG"
+        path = f"DCIM/ROLL{roll:04d}/{called}{first + i:04d}.JPG"
         got = card.read(path)
         if raw is None:
             t(got is None, f"{what}: no {path}")
@@ -257,6 +258,40 @@ def test_another_film_begins_a_new_roll(t):
     c = r.card()
     prints_are_right(t, c, "first roll", [0, 1], more=("--phone",))
     prints_are_right(t, c, "second roll", [2, 3], film="PORTR400.FLM", name="Portra 400", roll=2, first=3, more=("--phone",))
+
+
+def test_no_two_prints_have_the_same_name(t):
+    """RAW + JPEG, and then the same photos on two more films: everything can go into one folder."""
+    r = loaded(t, phone=True)
+    jpeg = os.path.join(rig.HERE, "..", "docs", "photos", "cat.jpg")
+    for i in range(2):
+        r(f"shoot {rig.raw(i)} {jpeg}", "run 1500")
+    r("run 3000")
+    r.open()
+    develop(t, r, "first film")
+    c = r.card()
+    prints_are_right(t, c, "first film", [0, 1], more=("--phone",))
+    own = [x for x in c.names("DCIM/100EOS_R") if x.endswith(".JPG")]
+    t(own == ["IMG_0001.JPG", "IMG_0002.JPG"], "the camera's own JPEGs are there", own)
+    r.press("menu")
+    to(r, 1)
+    r.press("set")
+    tap(r, PRINT)                           # there it says "End this roll", which puts in roll 2
+    for n, called in ((3, "FB2_"), (4, "FB3_")):
+        to(r, 3)
+        r.press("set")
+        t(r.page == "prints", f"{called}: the prints", r.page)
+        r.press("set")
+        tap(r, ALL, OUT)                    # "Another film"
+        r.press("set", "set")               # the same one again
+        t(r.page == "darkroom", f"{called}: it is in the darkroom", r.page)
+        done(t, r, called)
+        r.press("menu")
+        c = r.card()
+        prints_are_right(t, c, called, [0, 1], more=("--phone",), roll=n, called=called)
+    names = [x for d in c.names("DCIM") for x in c.names("DCIM/" + d)]
+    t(len(names) == len(set(names)) == 10, "no name is there twice", names)
+    raws_are_untouched(t, c, "all", 2)
 
 
 def test_a_photo_in_the_middle_of_developing(t):
